@@ -53,7 +53,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 #note, .small { margin: 0; font-size: 0.82rem; color: var(--dim); line-height: 1.6; }
 #code { font-family: var(--font-display); font-size: 3.4rem; letter-spacing: 0.3em; text-align: center; color: var(--sun); font-variant-numeric: tabular-nums; }
-#codeInput { font: inherit; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; width: 100%; box-sizing: border-box; padding: 0.4rem; border-radius: 4px; border: 1px solid var(--line); background: #0e0814; color: var(--ink); }
+#codeInput, #codeInputPc { font: inherit; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; width: 100%; box-sizing: border-box; padding: 0.4rem; border-radius: 4px; border: 1px solid var(--line); background: #0e0814; color: var(--ink); }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
 .keypad button { font-size: 1.5rem; min-height: 2.9rem; padding: 0.4rem; flex: none; }
 #status { font-weight: 700; color: var(--sun); margin: 0; }
@@ -122,29 +122,44 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 <div id="overlay">
   <div class="card" id="cardMain">
-    <p class="eyebrow">VR 対 パソコン ・ 3分間の勝負</p>
+    <p class="eyebrow">VR 対 パソコン（何台でも） ・ 5分間の勝負</p>
     <h1>怪獣</h1>
     <div class="dusk" aria-hidden="true"></div>
     <ul class="how">
-      <li><b>VR（怪獣）</b><span>夕暮れの街に立つ、高さ40mの怪獣。タッチパッドを押すと見ている方へ歩き、ビルをふみつぶす。引き金で光線。腕はコントローラーについてきて、速く振るほど強く、ビルも高速道路も切りさく。3分以内に街の70%をこわせば勝ち。</span></li>
-      <li><b>パソコン（戦闘機）</b><span>戦闘機を操縦して、機関砲とミサイルで怪獣をねらう。撃ち落とされても何度でも復活する。怪獣の体力を0にするか、3分守りきれば勝ち。</span></li>
+      <li><b>VR（怪獣）</b><span>夕暮れの街に立つ、高さ40mの怪獣。タッチパッドを押すと見ている方へ歩き、ビルをふみつぶす。引き金で光線。腕はコントローラーについてきて、速く振るほど強く、ビルも高速道路も切りさく。5分以内に街の70%をこわせば勝ち。</span></li>
+      <li><b>パソコン（戦闘機）</b><span>1台に1機ずつ戦闘機を操縦して、機関砲とミサイルで怪獣をねらう。何台でも参加できて、撃ち落とされても何度でも復活する。台数が多いほど怪獣の体力も多い。怪獣の体力を0にするか、5分守りきれば勝ち。</span></li>
       <li><b>光線の熱</b><span>撃ちつづけると熱くなり、オーバーヒートすると、しばらく撃てない。</span></li>
     </ul>
     <div class="buttons">
-      <button class="primary" id="btnRolePC">パソコン（戦闘機）</button>
+      <button class="primary" id="btnRolePC">パソコン（戦闘機・親）</button>
       <button id="btnRoleVR">VR（怪獣）</button>
     </div>
+    <button id="btnJoinPC">パソコン（戦闘機）で参加する（2台目から）</button>
     <button id="btnSolo">VR でひとりで遊ぶ（CPUの戦闘機）</button>
     <p id="note">VRが使えるか調べています…</p>
   </div>
 
   <div class="card" id="cardHost" hidden>
     <p class="eyebrow">パソコン（戦闘機）</p>
-    <p>この合言葉を、VRのほうに入れてください。</p>
+    <p>この合言葉を、VRと、いっしょに遊ぶほかのパソコンに入れてください。</p>
     <div id="code">----</div>
     <p id="status">つなぐ準備をしています…</p>
     <button class="primary" id="btnStart" disabled>スタート</button>
-    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル ・ 撃ち落とされても3秒で復活 ・ 終わったら Enter でもう一度</p>
+    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされても3秒で復活 ・ 終わったら Enter でもう一度</p>
+  </div>
+
+  <div class="card" id="cardJoinPc" hidden>
+    <p class="eyebrow">パソコン（戦闘機）で参加</p>
+    <p>親のパソコンに出ている4けたの合言葉を入れてください。</p>
+    <input id="codeInputPc" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="合言葉">
+    <button class="primary" id="btnConnectPc">つなぐ</button>
+    <p id="status3" class="small">4けた入れると、自動でつなぎます。</p>
+  </div>
+
+  <div class="card" id="cardWait" hidden>
+    <p class="eyebrow">つながりました</p>
+    <p>親のパソコンがスタートするのを待っています。始まったら、画面をクリックしてマウスを固定してください。</p>
+    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされても3秒で復活</p>
   </div>
 
   <div class="card" id="cardJoin" hidden>
@@ -177,26 +192,30 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   // 決まりごと
   // ================================================================
   var HEAD_Y = 38;              // 怪獣の目の高さ（m）
-  var CITY_R = 150;             // 街の中心部（こわした割合に数える所）の広さ
-  var WORLD_R = 430;            // ビルを置く一番外
-  var WALK_R = 300;             // 怪獣が歩ける広さ
-  var HW_R = 205;               // 高架の高速道路の半径
-  var GAME_TIME = 180;
+  var CITY_R = 230;             // 街の中心部（こわした割合に数える所）の広さ
+  var WORLD_R = 720;            // 建物を置く一番外
+  var WALK_R = 520;             // 怪獣が歩ける広さ
+  var HW_R = 300;               // 高架の高速道路の半径
+  var GAME_TIME = 300;          // 5分
   var WIN_PCT = 0.7;
-  var KAIJU_HP = 150;
+  var KAIJU_HP = 150;           // 戦闘機1機のときの体力。1機ふえるごとに HP_PER_EXTRA 倍ずつ足す
+  var HP_PER_EXTRA = 0.7;
   var BEAM_DPS = 7;             // 光線が1秒に与える量
-  var BEAM_RANGE = 520;
+  var BEAM_RANGE = 700;
   var ARM_LEN = 18;             // 肩から爪の先まで
   var HEAT_UP = 34, HEAT_DOWN = 30, HEAT_LOCK_DOWN = 20;   // 熱：撃つと上がり、止めると下がる。100でオーバーヒート
   var ARM_MIN_W = 1.5, ARM_DMG = 1.5, ARM_MAX_DMG = 15;   // 腕：この速さ（ラジアン/秒）より速く振ると当たる。威力は (速さ - 1.5) × 1.5
-  var WALK_SPEED = 7, BODY_R = 7;   // 歩く速さ（m/秒）と、ふみつぶす体の太さ
+  var WALK_SPEED = 8, BODY_R = 7;   // 歩く速さ（m/秒）と、ふみつぶす体の太さ
   var KAIJU_R = 7.5, KAIJU_TOP = 44;  // 弾が当たる、怪獣の体の太さと高さ
   var NET_RATE = 1 / 15;
   var PREFIX = "yu-kaiju-";
-  // 戦闘機（パソコンの人が操縦する。何度でも復活する）
+  // 戦闘機（パソコンの人が1台に1機ずつ操縦する。何度でも復活する）
   var FJ = { hp: 3, r: 7, minSpd: 38, maxSpd: 95, turn: 1.3, respawn: 3, gunDmg: 0.5, gunRate: 0.16, gunAmmo: 40, reload: 3,
-    mslDmg: 10, mslCd: 5, mslSpd: 75, mslHp: 0.4, mslR: 4 };
+    mslDmg: 10, mslCd: 10, mslSpd: 75, mslHp: 0.4, mslR: 4 };
   var KIND_LIST = ["fighter", "missile"];
+  // 窓の模様の番号（1枚の絵に9つ並べてある）
+  var TX = { OFFICE: 0, BAND: 1, MANSION: 2, GLASS: 3, SIGN: 4, PLAIN: 5, HOUSE: 6, SHOP: 7, BRICK: 8 };
+  var TX_SIZE = [[12, 12], [16, 8], [12, 15], [12, 12], [1, 1], [1, 1], [8, 6], [12, 5], [12, 12]];   // 模様1つ分の大きさ（横m, たてm）
 
   var canvas = document.getElementById("view");
   function $(id) { return document.getElementById(id); }
@@ -213,16 +232,15 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function srnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   function mkLine(ax, az, dx, dz, hw) { var l = Math.sqrt(dx * dx + dz * dz); return { ax: ax, az: az, dx: dx / l, dz: dz / l, hw: hw }; }
   function lineDist(L, x, z) { return Math.abs((x - L.ax) * L.dz - (z - L.az) * L.dx); }
-  var RIVER = mkLine(30, 0, 0.45, 1, 11);    // 川（中心線の1点・向き・半分の幅）
-  var AVENUE = mkLine(0, 20, 1, -0.6, 7);    // 斜めの大通り
-  var SEA_X = -178;                          // これより西（-X）は海
+  var RIVER = mkLine(30, 0, 0.45, 1, 13);    // 川（中心線の1点・向き・半分の幅）
+  var AVENUE = mkLine(0, 20, 1, -0.6, 8);    // 斜めの大通り
+  var SEA_X = -360;                          // これより西（-X）は海
+  var PORT_Z0 = 60, PORT_Z1 = 200;           // 港の場所（岸ぞい）
 
   // ===== 道：ゆがんだ環状道路と、中心から外へ曲がりながらのびる道。格子にしない =====
   var ROADS = [];     // { pts: [[x,z]...], w: 幅, closed }
   function pushRoad(pts, w, closed) {
-    // 海に入る所で道を切る
-    var cur = [];
-    var n = pts.length, cnt = closed ? n + 1 : n, cutAny = false;
+    var cur = [], n = pts.length, cnt = closed ? n + 1 : n, cutAny = false;
     for (var i = 0; i < cnt; i++) {
       var p = pts[i % n];
       if (p[0] < SEA_X + 6) { cutAny = true; if (cur.length > 1) ROADS.push({ pts: cur, w: w, closed: false }); cur = []; continue; }
@@ -239,52 +257,65 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       }
       pushRoad(pts, w, true);
     }
-    ring(64, 7, 3, 1, 48, 9);
-    ring(132, 11, 2, 0.4, 64, 10);
-    ring(262, 14, 3, 2.1, 90, 10);
-    for (var k = 0; k < 5; k++) {
-      var a = k / 5 * Math.PI * 2 + srnd() * 0.35, bend = (srnd() - 0.5) * 0.9, pts = [];
-      for (var r = 44; r <= 450; r += 14) {
-        var aa = a + bend * Math.sin(r / 150);
+    ring(70, 7, 3, 1, 48, 9);
+    ring(150, 11, 2, 0.4, 64, 10);
+    ring(245, 13, 3, 2.1, 80, 10);
+    ring(400, 16, 2, 1.3, 100, 11);
+    ring(580, 18, 3, 0.7, 130, 11);
+    for (var k = 0; k < 6; k++) {
+      var a = k / 6 * Math.PI * 2 + srnd() * 0.35, bend = (srnd() - 0.5) * 0.9, pts = [];
+      for (var r = 44; r <= 760; r += 16) {
+        var aa = a + bend * Math.sin(r / 200);
         pts.push([Math.cos(aa) * r, Math.sin(aa) * r]);
       }
       pushRoad(pts, 9, false);
     }
     var ap = [];
-    for (var t = -470; t <= 470; t += 30) ap.push([AVENUE.ax + AVENUE.dx * t, AVENUE.az + AVENUE.dz * t]);
+    for (var t = -780; t <= 780; t += 30) ap.push([AVENUE.ax + AVENUE.dx * t, AVENUE.az + AVENUE.dz * t]);
     pushRoad(ap, AVENUE.hw * 2, false);
   })();
-  var RSEG = [];      // 道の線分：{ ax, az, bx, bz, w, len, dx, dz }
+  var RSEG = [], RGRID = {}, RG = 48;      // 道の線分と、近くの線分をすぐ探すためのます目
   ROADS.forEach(function (R) {
     var P = R.pts, n = P.length, cnt = R.closed ? n : n - 1;
     R.len = [];
     for (var i = 0; i < cnt; i++) {
       var a = P[i], b = P[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz) || 1;
-      RSEG.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], w: R.w, len: L, dx: dx / L, dz: dz / L });
-      R.len.push(L);
+      var s = { ax: a[0], az: a[1], bx: b[0], bz: b[1], w: R.w, len: L, dx: dx / L, dz: dz / L };
+      RSEG.push(s); R.len.push(L);
+      var x0 = Math.floor((Math.min(a[0], b[0]) - 20) / RG), x1 = Math.floor((Math.max(a[0], b[0]) + 20) / RG);
+      var z0 = Math.floor((Math.min(a[1], b[1]) - 20) / RG), z1 = Math.floor((Math.max(a[1], b[1]) + 20) / RG);
+      for (var gx = x0; gx <= x1; gx++) for (var gz = z0; gz <= z1; gz++) { var key = gx + "," + gz; (RGRID[key] = RGRID[key] || []).push(s); }
     }
   });
-  // いちばん近い道までの距離（道のはしから）と、その道の向き
+  // いちばん近い道までの距離（道のはしから。近くに道がなければ大きな数）と、その道の向き
   var _nearDir = 0;
   function roadDist(x, z) {
-    var best = 1e9;
-    for (var i = 0; i < RSEG.length; i++) {
-      var s = RSEG[i], px = x - s.ax, pz = z - s.az;
-      var t = clamp(px * s.dx + pz * s.dz, 0, s.len);
-      var qx = px - s.dx * t, qz = pz - s.dz * t, d = Math.sqrt(qx * qx + qz * qz) - s.w / 2;
-      if (d < best) { best = d; _nearDir = Math.atan2(s.dz, s.dx); }
+    var best = 1e9, gx = Math.floor(x / RG), gz = Math.floor(z / RG);
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) {
+      var L = RGRID[(gx + i) + "," + (gz + j)]; if (!L) continue;
+      for (var k = 0; k < L.length; k++) {
+        var s = L[k], px = x - s.ax, pz = z - s.az;
+        var t = clamp(px * s.dx + pz * s.dz, 0, s.len);
+        var qx = px - s.dx * t, qz = pz - s.dz * t, d = Math.sqrt(qx * qx + qz * qz) - s.w / 2;
+        if (d < best) { best = d; _nearDir = Math.atan2(s.dz, s.dx); }
+      }
     }
     return best;
   }
 
-  // ===== 建物：「部品」（たての多角柱）の集まり。部品ごとに切れる =====
-  // part: { poly: [[x,z]...]（ビルの中心から。上から見て外向きの順）, y0, y1, col: 色, win: 窓の模様を貼るか }
+  // ===== 建物：「部品」（たての凸多角柱）の集まり。部品ごとに切れる =====
+  // part: { poly: [[x,z]...]（建物の中心から。上から見て外向きの順）, y0, y1, col: 色, tex: 窓の模様の番号 }
   // b: { x, z, w, d, h（外わく）, br（外接の半径）, parts, kind, value（こわした割合の重み）, ctr（中心部か）, ... }
   var BLD = [], PARKS = [], HW_IDX = [];
   var TOWER_AT = [0, 0];
-  var TINTS = [0xc8b8b0, 0x9aa8b8, 0xb0a0b8, 0xd0c0a0], FAR_TINTS = [0x9a8c98, 0x8a92a4, 0xa496a0, 0x8c8494];
-  var HOUSE_C = [0xd8c8b0, 0xb8c8c0, 0xd0b0a0, 0xc0b8d0], ROOF_C = [0x7a4038, 0x40506a, 0x5a4a40, 0x6a3a48];
-  var ROOFTOP = 0x6a6670, HW_C = 0x7a7280, HW_PILLAR = 0x5a5260;
+  var C_OFFICE = [0xd8d2cc, 0xc8ccd4, 0xe0d8c8, 0xb8bcc4, 0x9aa0aa, 0xd0c8c0];
+  var C_GLASS = [0x7ab0d8, 0x80c8c0, 0xd8b878, 0x9ab8e8, 0x6890b8];
+  var C_MANSION = [0xf0ece0, 0xe8e0d0, 0xf0d8d0, 0xd8e4e0, 0xe0d8e8];
+  var C_BRICK = [0xb86850, 0xa05840, 0xc08060];
+  var C_HOUSE = [0xe8dcc8, 0xc8d8d0, 0xe0c0b0, 0xd0c8e0, 0xf0e8d8];
+  var C_ROOF = [0x8a4838, 0x40506a, 0x5a4a40, 0x6a3a48, 0x3a5a48];
+  var C_SIGN = [0xff4060, 0x40e0ff, 0xffd040, 0x60ff80, 0xff70e0, 0xff9040];
+  var ROOFTOP = 0x8a8690, SHOPC = 0xfff4e0, HW_C = 0x8a8290, HW_PILLAR = 0x6a6270, FACTORY = [0xa8a8a0, 0x98a0a8, 0xb0a890];
   function boxPoly(w, d, ox, oz) {
     var hx = w / 2, hz = d / 2; ox = ox || 0; oz = oz || 0;
     return [[ox + hx, oz + hz], [ox + hx, oz - hz], [ox - hx, oz - hz], [ox - hx, oz + hz]];
@@ -298,6 +329,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var c = Math.cos(a), s = Math.sin(a);
     return poly.map(function (q) { return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; });
   }
+  function pk(poly, y0, y1, col, tex) { return { poly: poly, y0: y0, y1: y1, col: col, tex: tex === undefined ? TX.PLAIN : tex }; }
   // 重なりを調べるための、ます目
   var GRID = {}, GS = 24;
   function gkey(x, z) { return Math.floor(x / GS) + "," + Math.floor(z / GS); }
@@ -305,7 +337,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var gx = Math.floor(x / GS), gz = Math.floor(z / GS);
     for (var i = -2; i <= 2; i++) for (var j = -2; j <= 2; j++) {
       var L = GRID[(gx + i) + "," + (gz + j)]; if (!L) continue;
-      for (var k = 0; k < L.length; k++) { var o = L[k]; if (Math.hypot(o.x - x, o.z - z) < o.br + br + 0.5) return false; }
+      for (var k = 0; k < L.length; k++) { var o = L[k]; if (Math.hypot(o.x - x, o.z - z) < o.br + br + 0.4) return false; }
     }
     return true;
   }
@@ -322,96 +354,151 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var key = gkey(x, z); (GRID[key] = GRID[key] || []).push(b);
     return BLD.length - 1;
   }
+  function pick(arr, r) { return arr[Math.floor(r * arr.length) % arr.length]; }
+  // 屋上の飾り：機械室・給水塔・アンテナ・ヘリポート
+  function roofStuff(parts, topPoly, topY, w, d, R, big) {
+    var ox = (R[0] - 0.5) * w * 0.3, oz = (R[1] - 0.5) * d * 0.3;
+    if (big && R[2] < 0.35) parts.push(pk(cylPoly(Math.min(w, d) * 0.32, 10), topY, topY + 0.8, 0x50505a));            // ヘリポート
+    else if (R[2] < 0.6) parts.push(pk(boxPoly(w * 0.35, d * 0.3, ox, oz), topY, topY + 3.5, ROOFTOP));               // 機械室
+    else if (R[2] < 0.8) parts.push(pk(cylPoly(1.8, 8, ox, oz), topY, topY + 3.6, ROOFTOP));                           // 給水塔
+    if (R[3] < 0.45) parts.push(pk(boxPoly(0.5, 0.5, -ox, -oz), topY, topY + (big ? 14 : 7), ROOFTOP));               // アンテナ
+  }
+  // 看板：建物の横の面に、光る薄い板
+  function addSign(parts, w, d, h, R) {
+    if (h < 16) return;
+    var sh = 4 + R[0] * 4, sw = Math.min(d * 0.7, 4 + R[1] * 6), y0 = 7 + R[2] * Math.max(0, h - 16);
+    var side = R[3] < 0.5 ? 1 : -1;
+    parts.push(pk([[side * (w / 2 + 0.7), sw / 2], [side * (w / 2 + 0.7), -sw / 2], [side * (w / 2 + 0.1), -sw / 2], [side * (w / 2 + 0.1), sw / 2]].map(function (q) { return side > 0 ? q : q; }),
+      y0, y0 + sh, pick(C_SIGN, R[4]), TX.SIGN));
+    if (side < 0) parts[parts.length - 1].poly.reverse();     // 外向きの順にそろえる
+  }
   (function () {
     // タワー：道から離れた所に、赤と白の段々。上ほど細い。展望台とアンテナつき
     var found = false;
-    for (var tr = 40; tr <= 110 && !found; tr += 6) {
+    for (var tr = 40; tr <= 130 && !found; tr += 6) {
       for (var a0 = 3.9; a0 < 3.9 + Math.PI * 2; a0 += 0.1) {
         var tx = Math.cos(a0) * tr, tz = Math.sin(a0) * tr;
         if (roadDist(tx, tz) > 13 && lineDist(RIVER, tx, tz) > RIVER.hw + 14) { TOWER_AT = [tx, tz]; found = true; break; }
       }
     }
-    var tp = [], y = 0, sz = 15, k;
-    for (k = 0; k < 9; k++) {
-      var hh = k < 4 ? 10 : 8;
-      tp.push({ poly: boxPoly(sz, sz), y0: y, y1: y + hh, col: k % 2 ? 0xece6e0 : 0xd8402a, win: false });
-      if (k === 4) tp.push({ poly: boxPoly(sz + 5, sz + 5), y0: y + hh - 3, y1: y + hh, col: ROOFTOP, win: false });   // 展望台
-      y += hh; sz *= 0.8;
+    var tp = [], y = 0, sz = 16, k;
+    for (k = 0; k < 10; k++) {
+      var hh = k < 4 ? 11 : 9;
+      tp.push(pk(boxPoly(sz, sz), y, y + hh, k % 2 ? 0xf4f0ea : 0xe0402a));
+      if (k === 5) tp.push(pk(boxPoly(sz + 6, sz + 6), y + hh - 4, y + hh, 0x6a6a78, TX.BAND));   // 展望台
+      y += hh; sz *= 0.82;
     }
-    tp.push({ poly: boxPoly(0.8, 0.8), y0: y, y1: y + 14, col: ROOFTOP, win: false });
+    tp.push(pk(boxPoly(0.9, 0.9), y, y + 18, ROOFTOP));
     addBld(TOWER_AT[0], TOWER_AT[1], tp, "tower", 7, 0, true);
     // 高架の高速道路：区切りごとに1つの建物として扱う（切れる・くずれる）
-    var seg = 56;
+    var seg = 80;
     for (var s = 0; s < seg; s++) {
       var t = (s + 0.5) / seg * Math.PI * 2, px = Math.cos(t) * HW_R, pz = Math.sin(t) * HW_R, len = 2 * Math.PI * HW_R / seg + 0.4;
-      var hp = [{ poly: boxPoly(13, len), y0: 11.4, y1: 12.6, col: HW_C, win: false },
-        { poly: boxPoly(0.6, len, 6.3, 0), y0: 12.6, y1: 13.8, col: 0x9a92a0, win: false },
-        { poly: boxPoly(0.6, len, -6.3, 0), y0: 12.6, y1: 13.8, col: 0x9a92a0, win: false }];
-      if (s % 2 === 0) hp.push({ poly: boxPoly(2.4, 2.4), y0: 0, y1: 11.4, col: HW_PILLAR, win: false });
-      HW_IDX.push(addBld(px, pz, hp, "hw", 0.15, t, false));
+      var hp = [pk(boxPoly(14, len), 11.4, 12.8, HW_C),
+        pk(boxPoly(0.6, len, 6.8, 0), 12.8, 14, 0xb0a8b4), pk(boxPoly(0.6, len, -6.8, 0), 12.8, 14, 0xb0a8b4)];
+      if (s % 2 === 0) hp.push(pk(boxPoly(2.6, 2.6), 0, 11.4, HW_PILLAR));
+      HW_IDX.push(addBld(px, pz, hp, "hw", 0.1, t, false));
     }
-    // ビル・家・公園：候補の場所をたくさん出して、道・川・海・高速道路・ほかの建物と重ならない所に置く
-    for (var n = 0; n < 16000 && BLD.length < 720; n++) {
-      var R = []; for (k = 0; k < 10; k++) R.push(srnd());   // 使わなくても、必ず同じ回数だけ引く
-      var r = 26 + Math.pow(R[0], 1.8) * (WORLD_R - 26), a = R[1] * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      var kind = "bld", w, d, h, parts = [], col;
-      var far = r > 215, mid = r > 150;
-      if (r < 150 && R[9] < 0.04) {
+    // ビル・家・工場・公園：候補の場所をたくさん出して、道・川・海・高速道路・ほかの建物と重ならない所に置く
+    for (var n = 0; n < 50000 && BLD.length < 1600; n++) {
+      var R = []; for (k = 0; k < 14; k++) R.push(srnd());   // 使わなくても、必ず同じ回数だけ引く
+      var r = 26 + Math.pow(R[0], 1.6) * (WORLD_R - 26), a = R[1] * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      var kind = "bld", w, d, h, parts = [], col, tex;
+      if (r > 470 && R[12] < 0.5) continue;                              // 郊外は、まばらに
+      if (r < 300 && R[13] < 0.025) {
         if (roadDist(x, z) > 11 && lineDist(RIVER, x, z) > RIVER.hw + 11 && spaceFree(x, z, 9)) {
           roadDist(x, z); PARKS.push({ x: x, z: z, rot: _nearDir });
-          var pk = gkey(x, z); (GRID[pk] = GRID[pk] || []).push({ x: x, z: z, br: 9 });
+          var pkey = gkey(x, z); (GRID[pkey] = GRID[pkey] || []).push({ x: x, z: z, br: 9 });
         }
         continue;
       }
-      if (mid && !far && R[2] < 0.75) {
+      var houseP = r < 300 ? 0 : (r < 470 ? 0.3 : 0.55);
+      if (R[2] < houseP) {
         // 家：低くて、屋根つき
-        kind = "house"; w = 6 + R[3] * 3; d = 6 + R[4] * 3; h = 4 + R[5] * 4;
-        var hc = Math.floor(R[6] * 4);
-        parts.push({ poly: boxPoly(w, d), y0: 0, y1: h, col: HOUSE_C[hc], win: false });
-        parts.push({ poly: boxPoly(w * 0.72, d * 0.72), y0: h, y1: h + 1.8, col: ROOF_C[hc], win: false });
-      } else {
-        if (r < 75) { w = 10 + R[3] * 7; d = 10 + R[4] * 7; h = 18 + R[5] * R[5] * 34; }
-        else if (!mid) { w = 9 + R[3] * 6; d = 9 + R[4] * 6; h = 9 + R[5] * R[5] * 22; }
-        else if (!far) { w = 8 + R[3] * 5; d = 8 + R[4] * 5; h = 8 + R[5] * 10; }
-        else { w = 10 + R[3] * 10; d = 10 + R[4] * 10; h = 12 + R[5] * R[5] * 46; }
-        col = (far ? FAR_TINTS : TINTS)[Math.floor(R[6] * 4)];
-        var style = R[7];
-        if (style < 0.15 && h > 18) {
+        kind = "house"; w = 6 + R[3] * 3.5; d = 6 + R[4] * 3; h = 4 + R[5] * 4;
+        var hc = Math.floor(R[6] * 5);
+        parts.push(pk(boxPoly(w, d), 0, h, C_HOUSE[hc], TX.HOUSE));
+        parts.push(pk(boxPoly(w * 0.78, d * 0.78), h, h + 1.2, C_ROOF[hc]));
+        parts.push(pk(boxPoly(w * 0.5, d * 0.5), h + 1.2, h + 2.2, C_ROOF[hc]));
+      } else if (r > 470 && R[2] < 0.85) {
+        // 工場：大きくて平たい。屋根に煙突
+        w = 20 + R[3] * 16; d = 15 + R[4] * 10; h = 8 + R[5] * 5;
+        parts.push(pk(boxPoly(w, d), 0, h, pick(FACTORY, R[6]), TX.BAND));
+        parts.push(pk(boxPoly(w * 0.9, d * 0.5), h, h + 2.5, 0x7a7a80));
+        parts.push(pk(cylPoly(1.3, 8, w * 0.3, d * 0.2), h, h + 14, 0x9a6a5a));
+      } else if (r < 130) {
+        // 中心：超高層ビル（ガラス張り・帯窓・縦長窓。段々・丸い・ツインタワー・とがった塔）
+        w = 14 + R[3] * 10; d = 14 + R[4] * 10; h = 40 + R[5] * R[5] * 80;
+        var st = R[6];
+        tex = st < 0.35 ? TX.GLASS : (st < 0.7 ? TX.BAND : TX.OFFICE);
+        col = tex === TX.GLASS ? pick(C_GLASS, R[7]) : pick(C_OFFICE, R[7]);
+        parts.push(pk(boxPoly(w + 1, d + 1), 0, 5, SHOPC, TX.SHOP));                         // 1階はお店
+        var shape = R[8], top;
+        if (shape < 0.3) {
+          var h1 = h * 0.5, h2 = h * 0.78;
+          parts.push(pk(boxPoly(w, d), 5, h1, col, tex)); parts.push(pk(boxPoly(w * 0.78, d * 0.78), h1, h2, col, tex));
+          parts.push(pk(top = boxPoly(w * 0.56, d * 0.56), h2, h, col, tex));
+          roofStuff(parts, top, h, w * 0.56, d * 0.56, R.slice(9), true);
+        } else if (shape < 0.45) {
           var rad = Math.min(w, d) / 2 + 0.5;
-          parts.push({ poly: cylPoly(rad, 12), y0: 0, y1: h, col: col, win: true });
-          parts.push({ poly: cylPoly(rad * 0.75, 12), y0: h, y1: h + 2.5, col: ROOFTOP, win: false });
-        } else if (style < 0.42 && h > 22) {
-          var h1 = h * 0.55, h2 = h * 0.82;
-          parts.push({ poly: boxPoly(w, d), y0: 0, y1: h1, col: col, win: true });
-          parts.push({ poly: boxPoly(w * 0.78, d * 0.78), y0: h1, y1: h2, col: col, win: true });
-          parts.push({ poly: boxPoly(w * 0.55, d * 0.55), y0: h2, y1: h, col: col, win: true });
+          parts.push(pk(cylPoly(rad, 14), 5, h, col, tex));
+          parts.push(pk(cylPoly(rad * 0.8, 14), h, h + 3, ROOFTOP));
+          if (R[9] < 0.5) parts.push(pk(boxPoly(0.6, 0.6), h + 3, h + 16, ROOFTOP));
+        } else if (shape < 0.55) {
+          // ツインタワー：低い基壇の上に、細い塔が2本
+          parts.push(pk(boxPoly(w, d), 5, 14, col, tex));
+          parts.push(pk(boxPoly(w * 0.38, d * 0.8, -w * 0.27, 0), 14, h, col, tex));
+          parts.push(pk(boxPoly(w * 0.38, d * 0.8, w * 0.27, 0), 14, h * 0.9, col, tex));
+          parts.push(pk(boxPoly(0.5, 0.5, -w * 0.27, 0), h, h + 12, ROOFTOP));
+        } else if (shape < 0.65) {
+          // とがった塔：上ほど細い段を重ねる
+          var yy = 5, ww = w, dd = d, hs = (h - 5) / 6;
+          for (var q = 0; q < 6; q++) { parts.push(pk(boxPoly(ww, dd), yy, yy + hs, col, tex)); yy += hs; ww *= 0.84; dd *= 0.84; }
+          parts.push(pk(boxPoly(ww * 0.5, dd * 0.5), yy, yy + 8, ROOFTOP));
+          parts.push(pk(boxPoly(0.6, 0.6), yy + 8, yy + 22, ROOFTOP));
         } else {
-          parts.push({ poly: boxPoly(w, d), y0: 0, y1: h, col: col, win: true });
+          parts.push(pk(top = boxPoly(w, d), 5, h, col, tex));
+          roofStuff(parts, top, h, w, d, R.slice(9), true);
         }
-        var topY = parts[parts.length - 1].y1;
-        if (R[8] < 0.35) parts.push({ poly: cylPoly(1.6, 8, (R[9] - 0.5) * 3, (R[2] - 0.5) * 3), y0: topY, y1: topY + 3.2, col: ROOFTOP, win: false });
-        else if (R[8] < 0.6) parts.push({ poly: boxPoly(0.5, 0.5, (R[9] - 0.5) * 3, (R[2] - 0.5) * 3), y0: topY, y1: topY + 7, col: ROOFTOP, win: false });
+        if (R[12] < 0.3) addSign(parts, w, d, Math.min(h, 40), R.slice(8));
+      } else {
+        // 中層・低層のビル：マンション・オフィス・レンガ。お店と看板
+        var mid = r < 300;
+        w = (mid ? 10 : 9) + R[3] * 8; d = (mid ? 10 : 9) + R[4] * 7; h = mid ? 12 + R[5] * R[5] * 34 : 8 + R[5] * 14;
+        var tt = R[6];
+        tex = tt < 0.35 ? TX.MANSION : (tt < 0.65 ? TX.OFFICE : (tt < 0.82 ? TX.BAND : TX.BRICK));
+        col = tex === TX.MANSION ? pick(C_MANSION, R[7]) : (tex === TX.BRICK ? pick(C_BRICK, R[7]) : pick(C_OFFICE, R[7]));
+        var y0 = 0;
+        if (R[8] < (mid ? 0.65 : 0.35)) { parts.push(pk(boxPoly(w + 0.6, d + 0.6), 0, 4.5, SHOPC, TX.SHOP)); y0 = 4.5; }
+        if (R[9] < 0.18 && h > 20) {
+          // L字：2つの箱
+          parts.push(pk(boxPoly(w, d * 0.5, 0, -d * 0.25), y0, h, col, tex));
+          parts.push(pk(boxPoly(w * 0.5, d * 0.5, -w * 0.25, d * 0.25), y0, h * 0.8, col, tex));
+        } else {
+          parts.push(pk(boxPoly(w, d), y0, h, col, tex));
+          roofStuff(parts, null, h, w, d, R.slice(10), false);
+        }
+        if (R[13] < (mid ? 0.45 : 0.2)) addSign(parts, w, d, h, R.slice(8));
       }
-      var br = Math.sqrt(w * w + d * d) / 2 + 0.5;
-      if (r < 24 + br) continue;                                       // 怪獣が立つ広場
-      if (x - br < SEA_X + 8) continue;                                // 海
-      if (x - br < SEA_X + 40 && z > 40 && z < 160) continue;          // 港
-      if (lineDist(RIVER, x, z) < RIVER.hw + br + 2) continue;         // 川
-      if (Math.abs(r - HW_R) < br + 9) continue;                       // 高速道路の下
+      var br = Math.sqrt(w * w + d * d) / 2 + 0.8;
+      if (r < 24 + br) continue;                                         // 怪獣が立つ広場
+      if (x - br < SEA_X + 8) continue;                                  // 海
+      if (x - br < SEA_X + 46 && z > PORT_Z0 - 20 && z < PORT_Z1 + 20) continue;   // 港
+      if (lineDist(RIVER, x, z) < RIVER.hw + br + 2) continue;           // 川
+      if (Math.abs(r - HW_R) < br + 9) continue;                         // 高速道路の下
       if (Math.hypot(x - TOWER_AT[0], z - TOWER_AT[1]) < br + 14) continue;
-      if (roadDist(x, z) < br * 0.7 + 1.5) continue;                   // 道
+      if (roadDist(x, z) < br * 0.68 + 1.2) continue;                    // 道
       var dirAlong = _nearDir;
       if (!spaceFree(x, z, br)) continue;
-      // 割合に数えるのは中心部だけ。外のビルは「おまけ」（こわすと少しだけ増える）
+      // 割合に数えるのは中心部だけ。外の建物は「おまけ」（こわすと少しだけ増える）
       var ctr = r <= CITY_R;
       var val = kind === "house" ? 0.35 : h / 25;
-      addBld(x, z, parts, kind, ctr ? val : val * 0.3, dirAlong, ctr);
+      addBld(x, z, parts, kind, ctr ? val : val * 0.25, dirAlong, ctr);
     }
   })();
   var TOTAL_VALUE = 0; BLD.forEach(function (b) { if (b.ctr) TOTAL_VALUE += b.value; });
-  // こわした割合（中心部のビルの重みで数える。外のビルも少しだけ足される）
+  // こわした割合（中心部の建物の重みで数える。外の建物も少しだけ足される）
   function deadRatio() { var v = 0; for (var i = 0; i < BLD.length; i++) if (BLD[i].dead) v += BLD[i].value; return Math.min(1, v / TOTAL_VALUE); }
-
   // ================================================================
   // 当たり判定
   // ================================================================
@@ -545,14 +632,25 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var scene = new THREE.Scene();
   var FOG_C = new THREE.Color(0x8a5068);
   scene.background = FOG_C;
-  scene.fog = new THREE.Fog(FOG_C, 200, 760);
+  scene.fog = new THREE.Fog(FOG_C, 380, 1350);
 
-  var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1600);
+  var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 3000);
   camera.rotation.order = "YXZ";
   var rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 
   var hemi = new THREE.HemisphereLight(0xffc0a0, 0x302040, 0.8); scene.add(hemi);
   var sunLight = new THREE.DirectionalLight(0xffa060, 0.9); sunLight.position.set(-300, 110, -160); scene.add(sunLight);
+
+  // 画質：VRは動き優先（細かさを下げ、遠くは霧で早めに切る）。パソコンは高画質
+  var LOW = false, FX_MAX = 240;
+  function setQuality(vr) {
+    LOW = vr;
+    renderer.setPixelRatio(vr ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    scene.fog.near = vr ? 230 : 380; scene.fog.far = vr ? 900 : 1350;
+    camera.far = vr ? 1000 : 3000; camera.updateProjectionMatrix();
+    if (renderer.xr.setFramebufferScaleFactor) renderer.xr.setFramebufferScaleFactor(vr ? 0.85 : 1);
+    FX_MAX = vr ? 110 : 240;
+  }
 
   function canvasTex(w, h, draw) {
     var c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -576,7 +674,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     return s;
   }
 
-  // ===== 空・夕日・山 =====
+  // ===== 背景（空・夕日・山）：カメラについてくる。いちばん先に描いて、建物はその上に描く =====
+  var bg = new THREE.Group(); scene.add(bg);
   (function () {
     var skyTex = canvasTex(8, 256, function (g) {
       var gr = g.createLinearGradient(0, 0, 0, 256);
@@ -585,9 +684,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
     });
     var sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
-    sky.renderOrder = -10; scene.add(sky);
-    var sun = makeSprite(glowTex, 0xffc070, 260, 0.95, true, true); sun.position.set(-720, 30, -380); scene.add(sun);
-    var sunCore = makeSprite(glowTex, 0xfff0c0, 80, 1, true, true); sunCore.position.set(-720, 30, -380); scene.add(sunCore);
+    sky.renderOrder = -10; bg.add(sky);
+    var sun = makeSprite(glowTex, 0xffc070, 260, 0.95, true, true); sun.position.set(-720, 30, -380); sun.renderOrder = -9; bg.add(sun);
+    var sunCore = makeSprite(glowTex, 0xfff0c0, 80, 1, true, true); sunCore.position.set(-720, 30, -380); sunCore.renderOrder = -9; bg.add(sunCore);
   })();
 
   // ===== たくさんの形を1つにまとめる（描く回数をへらして、Go でも軽くする） =====
@@ -605,12 +704,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       this.c.push(_col.r, _col.g, _col.b);
     }
   };
-  Merger.prototype.build = function (mat) {
+  Merger.prototype.build = function (mat, parent) {
     var geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3));
     geo.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3));
-    var m = new THREE.Mesh(geo, mat); scene.add(m); return m;
+    var m = new THREE.Mesh(geo, mat); (parent || scene).add(m); return m;
   };
   function lightsPoints(arr, cols, size) {
     var geo = new THREE.BufferGeometry();
@@ -620,26 +719,27 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     pts.frustumCulled = false; scene.add(pts); return pts;
   }
   var boxG = new THREE.BoxGeometry(1, 1, 1), cylG = new THREE.CylinderGeometry(1, 1, 1, 8);
-
-  // ===== 遠くの景色：山の層・高速道路を走る車の明かり =====
-  var hwCars = null, HW_N = 70;
+  var tetG = new THREE.TetrahedronGeometry(1, 0);
+  // ===== 遠くの景色：山の層（背景としてカメラについてくる）・高速道路を走る車の明かり =====
+  var hwCars = null, HW_N = 120;
   (function () {
     var sd = 99;
     function r2() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
-    // 山：近いほど暗く低い、遠いほど明るく高い（3つの層）
-    var mm = new Merger();
-    [[580, 34, 0x2a1a30, 30, 70], [700, 40, 0x3a2442, 50, 120], [840, 30, 0x5a3456, 90, 190]].forEach(function (L) {
+    // 山：近いほど暗く低い、遠いほど明るく高い（3つの層。遠い層から先に描く）
+    [[820, 30, 0x5a3456, 90, 200, -8], [760, 40, 0x3a2442, 50, 130, -7], [700, 34, 0x2a1a30, 25, 70, -6]].forEach(function (L) {
+      var mm = new Merger();
       for (var i = 0; i < L[1]; i++) {
         var a = i / L[1] * Math.PI * 2 + r2() * 0.12, h = L[3] + r2() * (L[4] - L[3]), rr = 70 + r2() * 110;
         mm.add(new THREE.ConeGeometry(1, 1, 6), Math.cos(a) * L[0], h / 2 - 6, Math.sin(a) * L[0], r2() * 3, rr, h, rr * (0.6 + r2() * 0.6), L[2]);
       }
+      var m = mm.build(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }), bg);
+      m.renderOrder = L[5];
     });
-    mm.build(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
     // 高速道路を走る車の明かり（内回りは白いライト、外回りは赤いテールランプ）
     var cp = [], cc = [];
     for (var q = 0; q < HW_N; q++) { cp.push(0, -100, 0); var white = q % 2 === 0; cc.push(1, white ? 0.95 : 0.15, white ? 0.8 : 0.1); }
     hwCars = { pts: lightsPoints(cp, cc, 2.6), ang: [], spd: [] };
-    for (var q2 = 0; q2 < HW_N; q2++) { hwCars.ang.push(r2() * Math.PI * 2); hwCars.spd.push((q2 % 2 === 0 ? 1 : -1) * (0.06 + r2() * 0.04)); }
+    for (var q2 = 0; q2 < HW_N; q2++) { hwCars.ang.push(r2() * Math.PI * 2); hwCars.spd.push((q2 % 2 === 0 ? 1 : -1) * (0.045 + r2() * 0.03)); }
   })();
   function updateHighway(dt) {
     if (!hwCars) return;
@@ -647,19 +747,19 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     for (var i = 0; i < HW_N; i++) {
       hwCars.ang[i] += hwCars.spd[i] * dt;
       var a = ((hwCars.ang[i] % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), s = Math.floor(a / (Math.PI * 2) * seg) % seg;
-      var rr = HW_R + (i % 2 === 0 ? -3 : 3);
+      var rr = HW_R + (i % 2 === 0 ? -3.2 : 3.2);
       // こわれた区切りの所には、車がいない
       if (BLD[HW_IDX[s]].dead) P.setXYZ(i, 0, -100, 0);
-      else P.setXYZ(i, Math.cos(a) * rr, 13.6, Math.sin(a) * rr);
+      else P.setXYZ(i, Math.cos(a) * rr, 13.8, Math.sin(a) * rr);
     }
     P.needsUpdate = true;
   }
 
-  // ===== 海と港・川・橋 =====
+  // ===== 海と港・川・橋・公園 =====
   var waterMat = new THREE.MeshPhongMaterial({ color: 0x40407a, specular: 0xffb070, shininess: 40, emissive: 0x2a1a38 });
   (function () {
-    var sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 1900), waterMat);
-    sea.rotation.x = -Math.PI / 2; sea.position.set(SEA_X - 450, 0.3, 0); scene.add(sea);
+    var sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 3000), waterMat);
+    sea.rotation.x = -Math.PI / 2; sea.position.set(SEA_X - 700, 0.3, 0); scene.add(sea);
     // 夕日が海に映る光の道
     var gTex = canvasTex(64, 256, function (g) {
       for (var y = 0; y < 256; y += 3) {
@@ -668,38 +768,38 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         g.fillRect(32 - w / 2 + (Math.random() - 0.5) * 6, y, w, 2);
       }
     });
-    var glint = new THREE.Mesh(new THREE.PlaneGeometry(70, 560), new THREE.MeshBasicMaterial({ map: gTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    var glint = new THREE.Mesh(new THREE.PlaneGeometry(80, 640), new THREE.MeshBasicMaterial({ map: gTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     glint.rotation.x = -Math.PI / 2; glint.rotation.z = Math.atan2(720, 380);
     var gd = new THREE.Vector3(-720, 0, -380).normalize();
-    glint.position.set(SEA_X + gd.x * 300, 0.45, gd.z * 300 + 40); scene.add(glint);
+    glint.position.set(SEA_X + gd.x * 340, 0.45, gd.z * 340 + 40); scene.add(glint);
     var sm = new Merger(), s2 = 7;
     function r2() { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; }
-    sm.add(boxG, SEA_X, 1, 0, 0, 3, 2.6, 1900, 0x8a8088);                 // 岸壁
-    [70, 105, 140].forEach(function (cz) {                                  // 港のクレーン
+    sm.add(boxG, SEA_X, 1, 0, 0, 3, 2.6, 3000, 0x8a8088);                 // 岸壁
+    for (var cz = PORT_Z0 + 20; cz <= PORT_Z1 - 20; cz += 40) {           // 港のクレーン
       [-4, 4].forEach(function (o) {
         sm.add(boxG, SEA_X + 4, 15, cz + o, 0, 1.4, 30, 1.4, 0xd0502a);
         sm.add(boxG, SEA_X + 14, 15, cz + o, 0, 1.4, 30, 1.4, 0xd0502a);
       });
       sm.add(boxG, SEA_X - 6, 30, cz, 0, 44, 2.2, 10, 0xd0502a);
       sm.add(boxG, SEA_X + 9, 26, cz, 0, 6, 4, 8, 0xe0e0d8);
-    });
-    var CC = [0x3a6a9a, 0xb04030, 0x3a8a5a, 0xc8902a, 0x706878];           // コンテナ
-    for (var cx = 0; cx < 4; cx++) for (var cz2 = 0; cz2 < 14; cz2++) {
-      var stack = 1 + Math.floor(r2() * 3);
-      for (var st = 0; st < stack; st++) sm.add(boxG, SEA_X + 24 + cx * 3.2, 1.3 + st * 2.7, 58 + cz2 * 6.6, 0, 2.9, 2.6, 6.2, CC[Math.floor(r2() * CC.length)]);
     }
-    [[-270, 90, 0.3], [-340, -70, -0.4], [-430, 220, 1.2]].forEach(function (s) {   // 船
+    var CC = [0x3a6a9a, 0xb04030, 0x3a8a5a, 0xc8902a, 0x706878];           // コンテナ
+    for (var cx = 0; cx < 5; cx++) for (var cz2 = 0; cz2 < Math.floor((PORT_Z1 - PORT_Z0) / 6.6); cz2++) {
+      var stack = 1 + Math.floor(r2() * 3);
+      for (var st = 0; st < stack; st++) sm.add(boxG, SEA_X + 24 + cx * 3.2, 1.3 + st * 2.7, PORT_Z0 + cz2 * 6.6, 0, 2.9, 2.6, 6.2, CC[Math.floor(r2() * CC.length)]);
+    }
+    [[SEA_X - 90, 100, 0.3], [SEA_X - 160, -90, -0.4], [SEA_X - 250, 250, 1.2], [SEA_X - 120, -300, 0.8]].forEach(function (s) {   // 船
       sm.add(boxG, s[0], 2, s[1], s[2], 12, 5, 46, 0x30283a);
       sm.add(boxG, s[0], 6.5, s[1] + Math.cos(s[2]) * 14, s[2], 9, 6, 9, 0xd8d0c8);
     });
-    // 橋：道が川をこえる所
+    // 橋：道が川をこえる所（川とほぼ平行な道には、橋をかけない）
     var R = RIVER;
     RSEG.forEach(function (s) {
       var den = s.dx * R.dz - s.dz * R.dx;
-      if (Math.abs(den) < 0.3) return;                         // 川とほぼ平行な道には、橋をかけない
+      if (Math.abs(den) < 0.3) return;
       var tq = ((R.ax - s.ax) * R.dz - (R.az - s.az) * R.dx) / den;
       if (tq < -2 || tq > s.len + 2) return;
-      sm.add(boxG, s.ax + s.dx * tq, 0.9, s.az + s.dz * tq, Math.atan2(s.dx, s.dz), s.w + 2, 0.8, Math.min(45, 2 * R.hw / Math.abs(den) + 6), 0x8a8090);
+      sm.add(boxG, s.ax + s.dx * tq, 0.9, s.az + s.dz * tq, Math.atan2(s.dx, s.dz), s.w + 2, 0.8, Math.min(50, 2 * R.hw / Math.abs(den) + 6), 0x8a8090);
     });
     // 公園：芝生と木
     PARKS.forEach(function (p) {
@@ -710,41 +810,49 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       }
     });
     sm.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    lightsPoints([-270, 9, 90, -340, 9, -70, -430, 9, 220, SEA_X - 6, 32, 70, SEA_X - 6, 32, 105, SEA_X - 6, 32, 140],
-      [1, 0.9, 0.7, 1, 0.9, 0.7, 1, 0.9, 0.7, 1, 0.2, 0.15, 1, 0.2, 0.15, 1, 0.2, 0.15], 5);
-    var river = new THREE.Mesh(new THREE.PlaneGeometry(R.hw * 2, 1500), waterMat);
+    var shipL = [], shipC = [];
+    [[SEA_X - 90, 100], [SEA_X - 160, -90], [SEA_X - 250, 250], [SEA_X - 120, -300]].forEach(function (s) { shipL.push(s[0], 9, s[1]); shipC.push(1, 0.9, 0.7); });
+    lightsPoints(shipL, shipC, 5);
+    var river = new THREE.Mesh(new THREE.PlaneGeometry(R.hw * 2, 2400), waterMat);
     river.rotation.x = -Math.PI / 2; river.rotation.z = Math.atan2(-R.dx, -R.dz);
     river.position.set(R.ax, 0.2, R.az); scene.add(river);
   })();
 
-  // ===== 地面と道（道は曲がった帯。格子にしない） =====
+  // ===== 地面・道・街灯（道は曲がった帯。格子にしない） =====
+  var streetLights = null;
   (function () {
     var gTex = canvasTex(128, 128, function (g) {
-      g.fillStyle = "#48404a"; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = "#4c444e"; g.fillRect(0, 0, 128, 128);
       var sd = 5;
       function r2() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
-      for (var i = 0; i < 260; i++) { g.fillStyle = r2() < 0.5 ? "#4e4650" : "#423a44"; g.fillRect(r2() * 128, r2() * 128, 2 + r2() * 8, 2 + r2() * 8); }
+      for (var i = 0; i < 260; i++) { g.fillStyle = r2() < 0.5 ? "#524a54" : "#463e48"; g.fillRect(r2() * 128, r2() * 128, 2 + r2() * 8, 2 + r2() * 8); }
     });
-    gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(70, 70);
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ map: gTex }));
+    gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(140, 140);
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(2800, 2800), new THREE.MeshLambertMaterial({ map: gTex }));
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
     var rTex = canvasTex(64, 64, function (g) {
       g.fillStyle = "#2a2430"; g.fillRect(0, 0, 64, 64);
-      g.fillStyle = "#c8a060"; g.fillRect(31, 0, 2, 30);
-      g.fillStyle = "#8a8088"; g.fillRect(3, 0, 2, 64); g.fillRect(59, 0, 2, 64);
-      g.fillStyle = "#5a5058"; g.fillRect(0, 0, 3, 64); g.fillRect(61, 0, 3, 64);
+      g.fillStyle = "#d8b068"; g.fillRect(31, 0, 2, 30);
+      g.fillStyle = "#a8a0a8"; g.fillRect(4, 0, 2, 64); g.fillRect(58, 0, 2, 64);
+      g.fillStyle = "#6a6068"; g.fillRect(0, 0, 4, 64); g.fillRect(60, 0, 4, 64);
     });
     rTex.wrapS = rTex.wrapT = THREE.RepeatWrapping;
     if (renderer.capabilities.getMaxAnisotropy) rTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    var pos = [], uv = [], nor = [];
+    var pos = [], uv = [], nor = [], lp = [], lc = [];
     ROADS.forEach(function (R, ri) {
-      var P = R.pts, n = P.length, y = 0.07 + (ri % 6) * 0.015, cnt = R.closed ? n + 1 : n, along = 0, prev = null, Ls = [], Rs = [];
+      var P = R.pts, n = P.length, y = 0.07 + (ri % 6) * 0.015, cnt = R.closed ? n + 1 : n, along = 0, prev = null, Ls = [], Rs = [], nextLamp = 0;
       for (var i = 0; i < cnt; i++) {
         var p = P[i % n];
         var pa = R.closed ? P[(i - 1 + n) % n] : P[Math.max(0, i - 1)], pb = R.closed ? P[(i + 1) % n] : P[Math.min(n - 1, i + 1)];
-        var dx = pb[0] - pa[0], dz = pb[1] - pa[1], l = Math.sqrt(dx * dx + dz * dz) || 1, nx = -dz / l * R.w / 2, nz = dx / l * R.w / 2;
+        var dx = pb[0] - pa[0], dz = pb[1] - pa[1], l = Math.sqrt(dx * dx + dz * dz) || 1, ux = -dz / l, uz = dx / l, nx = ux * R.w / 2, nz = uz * R.w / 2;
         if (prev) along += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
         Ls.push([p[0] + nx, p[1] + nz, along]); Rs.push([p[0] - nx, p[1] - nz, along]); prev = p;
+        // 街灯：道の両がわに、およそ30mごと
+        if (along >= nextLamp) {
+          nextLamp = along + 30;
+          var o = R.w / 2 + 1.6;
+          lp.push(p[0] + ux * o, 7, p[1] + uz * o, p[0] - ux * o, 7, p[1] - uz * o); lc.push(1, 0.7, 0.35, 1, 0.7, 0.35);
+        }
       }
       function v(q, u) { pos.push(q[0], y, q[1]); uv.push(u, q[2] / 16); nor.push(0, 1, 0); }
       for (var j = 0; j < Ls.length - 1; j++) {
@@ -757,28 +865,95 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     rg.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     rg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     scene.add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: rTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+    streetLights = lightsPoints(lp, lc, 3.2);
+    streetLights.material.fog = true;
   })();
 
-  // ===== ビル =====
-  function windowTex(lit) {
+  // ===== 建物の窓の模様：9種類を1枚の絵に並べる（明るい窓の絵も、同じ並びで別に作る） =====
+  function drawAtlas(lit) {
     var sd = 4242;
     function r2() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
-    var t = canvasTex(128, 128, function (g) {
-      g.fillStyle = lit ? "#000" : "#9a98a4"; g.fillRect(0, 0, 128, 128);
-      for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {
-        var r = r2(), r3 = r2();
-        if (lit) g.fillStyle = r < 0.42 ? (r3 < 0.75 ? "#ffc060" : "#b8dcff") : "#000";
-        else g.fillStyle = "#283040";
-        g.fillRect(9 + i * 30, 9 + j * 30, 20, 20);
+    var WALL = "#eceaee", WIN = "#2c3444";
+    function litCol() { var r = r2(); return r < 0.7 ? "#ffc468" : (r < 0.9 ? "#c0dcff" : "#fff0d0"); }
+    function cell(tex, fn) {
+      var c = tex % 3, rr = Math.floor(tex / 3), x0 = c * 256, y0 = (2 - rr) * 256;
+      return function (g) { g.save(); g.translate(x0, y0); g.beginPath(); g.rect(0, 0, 256, 256); g.clip(); fn(g); g.restore(); };
+    }
+    var t = canvasTex(768, 768, function (g) {
+      g.fillStyle = lit ? "#000" : WALL; g.fillRect(0, 0, 768, 768);
+      function win(gg, x, y, w, h, p, col) {
+        if (lit) { if (r2() < p) { gg.fillStyle = col || litCol(); gg.fillRect(x, y, w, h); } }
+        else { gg.fillStyle = WIN; gg.fillRect(x, y, w, h); gg.fillStyle = "rgba(255,255,255,0.15)"; gg.fillRect(x, y, w, 3); }
       }
+      // 0 オフィス：縦長の窓が4列×3段
+      cell(TX.OFFICE, function (gg) { for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) win(gg, 14 + i * 62, 16 + j * 84, 34, 58, 0.42); })(g);
+      // 1 帯窓：横に長い窓が2段（中に細い仕切り）
+      cell(TX.BAND, function (gg) {
+        for (var j = 0; j < 2; j++) {
+          if (lit) { for (var k = 0; k < 6; k++) if (r2() < 0.45) { gg.fillStyle = litCol(); gg.fillRect(4 + k * 41, 24 + j * 128, 41, 76); } }
+          else { gg.fillStyle = WIN; gg.fillRect(4, 24 + j * 128, 248, 76); gg.fillStyle = "#9aa4b4"; for (var k2 = 1; k2 < 6; k2++) gg.fillRect(4 + k2 * 41, 24 + j * 128, 3, 76); gg.fillStyle = "rgba(255,255,255,0.18)"; gg.fillRect(4, 24 + j * 128, 248, 5); }
+        }
+      })(g);
+      // 2 マンション：小さな窓が5列×5段、各段にベランダの白い線
+      cell(TX.MANSION, function (gg) {
+        for (var j = 0; j < 5; j++) {
+          for (var i = 0; i < 5; i++) win(gg, 12 + i * 49, 10 + j * 51, 26, 30, 0.5);
+          if (!lit) { gg.fillStyle = "#ffffff"; gg.fillRect(0, 44 + j * 51, 256, 5); gg.fillStyle = "#c8c8d0"; gg.fillRect(0, 49 + j * 51, 256, 2); }
+        }
+      })(g);
+      // 3 ガラス張り：ほぼ全面ガラスで、細いわく
+      cell(TX.GLASS, function (gg) {
+        if (lit) { for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) if (r2() < 0.25) { gg.fillStyle = r2() < 0.5 ? "#806040" : "#5070a0"; gg.fillRect(4 + i * 64, 4 + j * 64, 58, 58); } }
+        else {
+          var gr = gg.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, "#8090a8"); gr.addColorStop(0.5, "#b8c4d8"); gr.addColorStop(1, "#6a7890");
+          gg.fillStyle = gr; gg.fillRect(0, 0, 256, 256);
+          gg.fillStyle = "#e8ecf4"; for (var k = 0; k <= 4; k++) { gg.fillRect(k * 64 - 2, 0, 4, 256); gg.fillRect(0, k * 64 - 2, 256, 4); }
+        }
+      })(g);
+      // 4 看板：ぜんぶ光る（色は頂点の色）。文字っぽい線
+      cell(TX.SIGN, function (gg) {
+        gg.fillStyle = lit ? "#ffffff" : "#ffffff"; gg.fillRect(0, 0, 256, 256);
+        if (lit) { gg.fillStyle = "#303030"; for (var k = 0; k < 4; k++) gg.fillRect(40 + k * 48, 90, 30, 76); }
+      })(g);
+      // 5 地の色だけ（屋上・切り口・家の屋根など）
+      cell(TX.PLAIN, function (gg) { gg.fillStyle = lit ? "#000" : WALL; gg.fillRect(0, 0, 256, 256); })(g);
+      // 6 家：小さな窓が2つとドア
+      cell(TX.HOUSE, function (gg) {
+        win(gg, 30, 60, 60, 60, 0.6); win(gg, 160, 60, 60, 60, 0.6);
+        if (!lit) { gg.fillStyle = "#6a4a3a"; gg.fillRect(108, 140, 40, 116); }
+      })(g);
+      // 7 お店：大きなショーウィンドウ（よく光る）と、上の看板の帯
+      cell(TX.SHOP, function (gg) {
+        if (lit) { gg.fillStyle = litCol(); gg.fillRect(10, 90, 236, 160); gg.fillStyle = r2() < 0.5 ? "#ff7090" : "#70d0ff"; gg.fillRect(10, 20, 236, 50); }
+        else { gg.fillStyle = "#3a4050"; gg.fillRect(10, 90, 236, 160); gg.fillStyle = "#c8c0b8"; gg.fillRect(10, 20, 236, 50); gg.fillStyle = "#ffffff"; gg.fillRect(124, 90, 6, 160); }
+      })(g);
+      // 8 レンガ：レンガの線と、縦長の窓が3列×3段
+      cell(TX.BRICK, function (gg) {
+        if (!lit) {
+          gg.fillStyle = "#d8ccc8"; for (var y = 0; y < 256; y += 16) { gg.fillRect(0, y, 256, 2); for (var x = (y / 16) % 2 ? 0 : 16; x < 256; x += 32) gg.fillRect(x, y, 2, 16); }
+        }
+        for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) win(gg, 30 + i * 80, 22 + j * 84, 38, 56, 0.4);
+      })(g);
     });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    if (renderer.capabilities.getMaxAnisotropy) t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
-  var winMap = windowTex(false), winLit = windowTex(true);
-  // 建物の材料は1つだけ（色は頂点ごと）。全部の建物を1つの形にまとめて描く
-  var bldMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: winMap, emissive: 0xffffff, emissiveMap: winLit, emissiveIntensity: 0.85, vertexColors: true });
-  var rubbleMat = new THREE.MeshLambertMaterial({ color: 0x3b302c });
+  var atlasMap = drawAtlas(false), atlasLit = drawAtlas(true);
+  // 建物の材料は1つだけ（色は頂点ごと、模様は頂点ごとに9つのうちどれか）。全部の建物を1つの形にまとめて描く
+  var bldMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: atlasMap, emissive: 0xffffff, emissiveMap: atlasLit, emissiveIntensity: 0.9, vertexColors: true });
+  function useAtlas(mat) {
+    mat.onBeforeCompile = function (sh) {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 atlas;\nvarying vec3 vAtlas;")
+        .replace("#include <uv_vertex>", "#include <uv_vertex>\nvAtlas = atlas;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAtlas;\nvec2 atUv(vec2 u) { return vAtlas.xy + (0.03 + fract(u) * 0.94) / 3.0; }")
+        .replace("#include <map_fragment>", "vec4 sampledDiffuseColor = texture2D( map, atUv( vUv ) );\ndiffuseColor *= sampledDiffuseColor;")
+        .replace("#include <emissivemap_fragment>", "vec4 emissiveColor = texture2D( emissiveMap, atUv( vUv ) );\ntotalEmissiveRadiance *= emissiveColor.rgb * mix( vec3( 1.0 ), vColor, vAtlas.z );");
+    };
+    mat.customProgramCacheKey = function () { return "atlas"; };
+  }
+  useAtlas(bldMat);
+  var rubbleMat = new THREE.MeshLambertMaterial({ color: 0x4a403c });
   var capMatBase = new THREE.MeshLambertMaterial({ color: 0xb8aca0, emissive: 0xff6a20, emissiveIntensity: 0 });
 
   // ===== 建物を平面で切る：部品（たての多角柱）ごとに面を平面で切りとり、切り口に新しい面をはる =====
@@ -788,12 +963,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     function V(q, y) { return new THREE.Vector3(q[0], y, q[1]); }
     for (var i = 0; i < n; i++) {
       var a = P[i], c = P[(i + 1) % n], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.sqrt(dx * dx + dz * dz) || 1;
-      faces.push({ n: new THREE.Vector3(-dz / L, 0, dx / L), t: new THREE.Vector3(dx / L, 0, dz / L), a: V(a, 0), u0: per, col: p.col, win: p.win,
+      faces.push({ n: new THREE.Vector3(-dz / L, 0, dx / L), t: new THREE.Vector3(dx / L, 0, dz / L), a: V(a, 0), u0: per, col: p.col, tex: p.tex,
         p: [V(a, p.y0), V(c, p.y0), V(c, p.y1), V(a, p.y1)] });
       per += L;
     }
-    faces.push({ n: new THREE.Vector3(0, 1, 0), col: p.col, win: false, p: P.map(function (q) { return V(q, p.y1); }) });
-    faces.push({ n: new THREE.Vector3(0, -1, 0), col: p.col, win: false, p: P.slice().reverse().map(function (q) { return V(q, p.y0); }) });
+    faces.push({ n: new THREE.Vector3(0, 1, 0), col: p.col, tex: TX.PLAIN, p: P.map(function (q) { return V(q, p.y1); }) });
+    faces.push({ n: new THREE.Vector3(0, -1, 0), col: p.col, tex: TX.PLAIN, p: P.slice().reverse().map(function (q) { return V(q, p.y0); }) });
     return faces;
   }
   function allFaces(b) { var all = []; b.parts.forEach(function (p) { all = all.concat(partFaces(p)); }); return all; }
@@ -814,16 +989,16 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   // 面のリストから形を作る。グループ0は壁、グループ1は切り口。窓の模様は、面にそった長さで貼る（切ってもずれない）
   var _fc = new THREE.Color();
   function buildGeo(polys) {
-    var pos = [], nor = [], uv = [], col = [], geo = new THREE.BufferGeometry();
+    var pos = [], nor = [], uv = [], col = [], atl = [], geo = new THREE.BufferGeometry();
     function emit(f) {
       _fc.setHex(f.col || 0xb8aca0);
-      // 窓のない面は、模様の地の色（暗め）の分だけ明るくしておく
-      var k = f.win ? 1 : 1.6, cr = Math.min(1, _fc.r * k), cg = Math.min(1, _fc.g * k), cb = Math.min(1, _fc.b * k);
+      var tex = f.cap ? TX.PLAIN : (f.tex === undefined ? TX.PLAIN : f.tex), ox = (tex % 3) / 3, oy = Math.floor(tex / 3) / 3, tint = tex === TX.SIGN ? 1 : 0;
+      var plain = tex === TX.PLAIN || tex === TX.SIGN || !f.t, sz = TX_SIZE[tex];
       for (var i = 1; i < f.p.length - 1; i++) {
         [f.p[0], f.p[i], f.p[i + 1]].forEach(function (v) {
-          pos.push(v.x, v.y, v.z); nor.push(f.n.x, f.n.y, f.n.z); col.push(cr, cg, cb);
-          if (f.cap || !f.win || !f.t) uv.push(0.02, 0.02);
-          else uv.push((f.u0 + (v.x - f.a.x) * f.t.x + (v.z - f.a.z) * f.t.z) / 12, v.y / 14);
+          pos.push(v.x, v.y, v.z); nor.push(f.n.x, f.n.y, f.n.z); col.push(_fc.r, _fc.g, _fc.b); atl.push(ox, oy, tint);
+          if (plain) uv.push(0.5, 0.5);
+          else uv.push((f.u0 + (v.x - f.a.x) * f.t.x + (v.z - f.a.z) * f.t.z) / sz[0], v.y / sz[1]);
         });
       }
     }
@@ -836,6 +1011,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("atlas", new THREE.Float32BufferAttribute(atl, 3));
     return geo;
   }
   var _ta = new THREE.Vector3();
@@ -846,7 +1022,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       var cuts = [], before = polys.length;
       partFaces(part).forEach(function (f) {
         var c = clipPoly(f.p, n, k, s, cuts);
-        if (c.length >= 3) polys.push({ n: f.n, t: f.t, a: f.a, u0: f.u0, col: f.col, win: f.win, p: c, cap: false });
+        if (c.length >= 3) polys.push({ n: f.n, t: f.t, a: f.a, u0: f.u0, col: f.col, tex: f.tex, p: c, cap: false });
       });
       if (polys.length === before) return;
       var uniq = [];
@@ -873,22 +1049,18 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   // 全部の建物を1つにまとめる。こわれた建物は、まとめた形の中でつぶして見えなくし、その建物だけ別に描く
   var merged = null, mergedOrig = null, bviews = [];
   (function () {
-    var pos = [], nor = [], col = [], uv = [];
+    var names = ["position", "normal", "color", "uv", "atlas"], sizes = [3, 3, 3, 2, 3], arrs = [[], [], [], [], []];
     BLD.forEach(function (b) {
       var g = buildGeo(allFaces(b)), A = g.attributes;
-      var P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, j;
-      b.vStart = pos.length / 3; b.vCount = P.length / 3;
-      for (j = 0; j < P.length; j += 3) pos.push(P[j] + b.x, P[j + 1], P[j + 2] + b.z);
-      for (j = 0; j < N.length; j++) { nor.push(N[j]); col.push(C[j]); }
-      for (j = 0; j < U.length; j++) uv.push(U[j]);
+      b.vStart = arrs[0].length / 3; b.vCount = A.position.count;
+      var P = A.position.array, j;
+      for (j = 0; j < P.length; j += 3) arrs[0].push(P[j] + b.x, P[j + 1], P[j + 2] + b.z);
+      for (var k = 1; k < names.length; k++) { var src = A[names[k]].array; for (j = 0; j < src.length; j++) arrs[k].push(src[j]); }
       g.dispose();
       bviews.push({ state: "up", t: 0, mesh: null, stump: null, piece: null, capMat: null, phys: null });
     });
     var geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    names.forEach(function (nm, k) { geo.setAttribute(nm, new THREE.Float32BufferAttribute(arrs[k], sizes[k])); });
     mergedOrig = new Float32Array(geo.attributes.position.array);
     merged = new THREE.Mesh(geo, bldMat); scene.add(merged);
   })();
@@ -901,6 +1073,37 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function soloMesh(i) {
     var b = BLD[i], m = new THREE.Mesh(buildGeo(allFaces(b)), [bldMat, capMatBase]);
     m.position.set(b.x, 0, b.z); scene.add(m); return m;
+  }
+  // こわれた建物の足もとに残る、がれきの山（ふだんは見えない。こわれたら出す）
+  var rubbleMesh = null, rubbleOrig = null;
+  (function () {
+    var rm = new Merger(), dark = new THREE.Color();
+    BLD.forEach(function (b) {
+      b.rStart = rm.p.length / 3; b.rCount = 0;
+      if (b.kind === "hw" || Math.hypot(b.x, b.z) > 400) return;     // がれきは、怪獣がよく行く所だけ（軽くするため）
+      var wc = b.parts[b.parts.length > 1 && b.parts[0].tex === TX.SHOP ? 1 : 0].col;
+      dark.setHex(wc).multiplyScalar(0.55);
+      var n = clamp(Math.round(b.w * b.d / 40), 3, 7), hk = Math.min(3, b.h * 0.05);
+      for (var q = 0; q < n; q++) {
+        var s = 1.6 + Math.random() * 3.2, x = b.x + b.cx + (Math.random() - 0.5) * b.w * 0.85, z = b.z + b.cz + (Math.random() - 0.5) * b.d * 0.85;
+        var colr = q % 3 === 0 ? 0x6a6460 : (q % 3 === 1 ? 0x5a4a40 : dark.getHex());
+        rm.add(tetG, x, s * 0.35, z, Math.random() * 6, s, s * (0.5 + Math.random() * 0.6) + hk, s, colr);
+      }
+      rm.add(boxG, b.x + b.cx, 0.5, b.z + b.cz, Math.random() * 3, b.w * 0.8, 1, b.d * 0.8, 0x4a403c);   // 低い台（地面をかくす）
+      b.rCount = rm.p.length / 3 - b.rStart;
+    });
+    rubbleMesh = rm.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    rubbleOrig = new Float32Array(rubbleMesh.geometry.attributes.position.array);
+    var A = rubbleMesh.geometry.attributes.position.array;
+    for (var k = 0; k < A.length; k++) A[k] = 0;
+    rubbleMesh.frustumCulled = false;
+  })();
+  function rubbleShow(i, on) {
+    var b = BLD[i]; if (!b.rCount) return;
+    var A = rubbleMesh.geometry.attributes.position, s = b.rStart * 3, e = s + b.rCount * 3;
+    if (on) A.array.set(rubbleOrig.subarray(s, e), s);
+    else for (var k = s; k < e; k++) A.array[k] = 0;
+    A.needsUpdate = true;
   }
   // 高い建物の屋上の赤い明かり・こわれた建物の火（どちらも点の集まりで、1回で描く）
   var LAMP_OF = {}, lampPts = null, firePts = null;
@@ -922,7 +1125,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function fireOff(i) { fireAt(i, 0, -100, 0); }
 
   // ===== 車：曲がった道を走る。怪獣が近いと逃げる。ふむとつぶれる（見た目だけ。両方の画面で別々に動く） =====
-  var CAR_N = 50, cars = [];
+  var CAR_N = 90, cars = [];
   var carMesh = new THREE.InstancedMesh(boxG, new THREE.MeshLambertMaterial({ color: 0xffffff }), CAR_N);
   carMesh.frustumCulled = false; scene.add(carMesh);
   var carLightPos = [], carLightCol = [];
@@ -934,7 +1137,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     for (var tries = 0; tries < 20; tries++) {
       c.r = Math.floor(Math.random() * ROADS.length); c.s = Math.floor(Math.random() * segCount(ROADS[c.r])); c.t = Math.random();
       var p = ROADS[c.r].pts[c.s];
-      if (Math.hypot(p[0] - kx, p[1] - kz) > 60 && Math.hypot(p[0], p[1]) < 320) break;
+      if (Math.hypot(p[0] - kx, p[1] - kz) > 60 && Math.hypot(p[0], p[1]) < 480) break;
     }
     c.dir = Math.random() < 0.5 ? 1 : -1; c.dead = 0; c.spd = 7 + Math.random() * 5; c.turnCd = 0;
   }
@@ -947,9 +1150,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var LP = carLights.geometry.attributes.position;
     for (var i = 0; i < cars.length; i++) {
       var c = cars[i], R = ROADS[c.r], P = R.pts, n = P.length, sc = segCount(R);
-      if (c.dead > 0) {
-        c.dead -= dt;
-        if (c.dead <= 0) placeCar(c, kx, kz);
+      if (c.dead > 0 || (LOW && i % 2 === 1)) {                    // VRでは半分だけ走らせる
+        if (c.dead > 0) { c.dead -= dt; if (c.dead <= 0) placeCar(c, kx, kz); }
         _cm.compose(_hide, _cq.identity(), _cs); carMesh.setMatrixAt(i, _cm);
         LP.setXYZ(i * 2, 0, -100, 0); LP.setXYZ(i * 2 + 1, 0, -100, 0);
         continue;
@@ -1115,7 +1317,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var fx = [];
   function addFx(o, life, opt) {
     opt = opt || {};
-    if (fx.length > 240 && !opt.must) { if (o.material && o.material.dispose && !o.userData.shared) o.material.dispose(); return; }
+    if (fx.length > FX_MAX && !opt.must) { if (o.material && o.material.dispose && !o.userData.shared) o.material.dispose(); return; }
     scene.add(o);
     fx.push({ o: o, t: 0, life: life, vel: opt.vel || null, grav: opt.grav || 0, grow: opt.grow || 0, base: o.material ? o.material.opacity : 1, spin: opt.spin || 0, onEnd: opt.onEnd || null, fade: opt.fade !== false });
   }
@@ -1231,6 +1433,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         if (p.crumble >= 1) { v.stump.position.x = b.x; v.stump.material = rubbleMat; }
       }
     }
+    if (p.t > 1.5 && !p.rubble) { p.rubble = true; rubbleShow(i, true); }   // 足もとに、がれきの山
     if (p.t > 0.6 && !p.fireOn) { p.fireOn = true; fireAt(i, p.fx, Math.min(p.stumpH * (v.stump ? v.stump.scale.y : 1), 8) + 2, p.fz); }
     if (p.crumble >= 1 && p.fireOn && !p.fireLow) { p.fireLow = true; fireAt(i, p.fx, 5, p.fz); }
     if (!v.piece) return;
@@ -1268,7 +1471,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (v.state === "up" && !v.mesh) return;
     removeSolo(v);
     v.state = "up"; v.t = 0;
-    mergedShow(i, true); lampOn(i, true); fireOff(i);
+    mergedShow(i, true); lampOn(i, true); fireOff(i); rubbleShow(i, false);
   }
   function updateBuildings(dt) {
     for (var i = 0; i < bviews.length; i++) {
@@ -1278,7 +1481,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         v.t += dt; var k = Math.min(1, v.t / 1.6);
         v.mesh.scale.y = 1 - k * k * (1 - Math.min(1, 3 / b.h));
         v.mesh.position.x = b.x + (Math.random() - 0.5) * 0.9 * (1 - k);
-        if (k >= 1) { v.state = "down"; v.mesh.material = rubbleMat; v.mesh.position.x = b.x; fireAt(i, b.x, 5, b.z); }
+        if (k >= 1) { v.state = "down"; v.mesh.material = rubbleMat; v.mesh.position.x = b.x; fireAt(i, b.x, 5, b.z); rubbleShow(i, true); }
       } else if (v.state === "cut") updateCut(i, v, BLD[i], dt);
     }
     // 火のちらつきと、屋上の赤い明かりの点滅
@@ -1366,7 +1569,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var infoPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.65), new THREE.MeshBasicMaterial({ map: infoTex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
   infoPanel.renderOrder = 900; infoPanel.visible = false; rig.add(infoPanel);
   var infoYaw = 0, killFlashT = 0;
-  function drawInfo(time, pct, hp, heat, over, phase, kills, warn) {
+  function drawInfo(time, pct, hp, heat, over, phase, kills, warn, mhp) {
+    mhp = mhp || KAIJU_HP;
     var g = infoCanvas.getContext("2d");
     g.clearRect(0, 0, 512, 256);
     g.fillStyle = "rgba(20,10,24,0.72)"; g.fillRect(0, 0, 512, 256);
@@ -1381,10 +1585,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     g.fillStyle = "#ff8a4c"; g.fillRect(20, 90, 472 * clamp(pct, 0, 1), 14);
     g.fillStyle = "#fff"; g.fillRect(20 + 472 * WIN_PCT - 2, 84, 4, 26);
     // 体力（少なくなると赤く点滅）
-    var low = hp / KAIJU_HP < 0.3, blink = low && Math.sin(_now * 8) > 0;
+    var low = hp / mhp < 0.3, blink = low && Math.sin(_now * 8) > 0;
     g.textAlign = "left"; g.font = "bold 26px 'Zen Kaku Gothic New', sans-serif"; g.fillStyle = blink ? "#ff4e5a" : "#fbe9dc"; g.fillText("体力", 20, 146);
     g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(90, 124, 402, 26);
-    g.fillStyle = low ? (blink ? "#ff2030" : "#a01828") : "#7ee07a"; g.fillRect(90, 124, 402 * clamp(hp / KAIJU_HP, 0, 1), 26);
+    g.fillStyle = low ? (blink ? "#ff2030" : "#a01828") : "#7ee07a"; g.fillRect(90, 124, 402 * clamp(hp / mhp, 0, 1), 26);
     g.fillStyle = "#fbe9dc"; g.fillText("熱", 20, 192);
     g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(90, 174, 402, 18);
     g.fillStyle = over ? "#ff4e5a" : (heat > 70 ? "#ffb040" : "#8ff0ff"); g.fillRect(90, 174, 402 * clamp(heat / 100, 0, 1), 18);
@@ -1455,33 +1659,38 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function playLose() { [392, 311, 233].forEach(function (f, i) { tone(f, 0.5, 0.14, "triangle", i * 0.2); }); }
 
   // ================================================================
-  // ゲームの計算（パソコン側、ひとりで遊ぶとき）
+  // ゲームの計算（親のパソコン、ひとりで遊ぶとき）
   // ================================================================
   var sim = null;
-  var kai = { hp: KAIJU_HP, headQ: new THREE.Quaternion(), gunQ: new THREE.Quaternion(), firing: false, bodyYaw: 0, heat: 0, over: false, x: 0, z: 0, dirHist: [] };
+  var kai = { hp: KAIJU_HP, maxHp: KAIJU_HP, headQ: new THREE.Quaternion(), gunQ: new THREE.Quaternion(), firing: false, bodyYaw: 0, heat: 0, over: false, x: 0, z: 0, dirHist: [] };
   var simBeam = newBeam();
   var pcCtl = { aimYaw: 0, aimPitch: 0, gun: false, mslReq: false }, pcHitT = 0;
+  var myFid = 1, myF = null;     // 自分の戦闘機の番号（親は1）。子のパソコンは、自分の戦闘機を自分で飛ばす（myF）
   function makeSim() {
-    return { ents: [], nextId: 2, time: GAME_TIME, phase: "lobby", winner: "", why: "", events: [], clock: 0, downs: 0 };
+    return { ents: [], nextId: 1000, nextFid: 2, time: GAME_TIME, phase: "lobby", winner: "", why: "", events: [], clock: 0, downs: 0 };
   }
-  function fighterOf() { if (!sim) return null; for (var i = 0; i < sim.ents.length; i++) if (sim.ents[i].kind === "fighter") return sim.ents[i]; return null; }
+  function entById(id) { if (!sim) return null; for (var i = 0; i < sim.ents.length; i++) if (sim.ents[i].id === id) return sim.ents[i]; return null; }
+  function fighterOf() { return entById(1); }
+  function newFighter(id, remote) { return { id: id, kind: "fighter", t: 0, remote: !!remote, life: 0, downs: 0, x: 0, y: -100, z: 0, yaw: 0, pitch: 0, roll: 0, spd: 60, hp: FJ.hp, st: remote ? 2 : 0, respawn: 0, ammo: FJ.gunAmmo, reload: 0, gunCd: 0, mslCd: 1.5 }; }
   // 戦闘機を、怪獣から遠い空に出す
   function spawnFighter(e) {
     var a = rand(0, Math.PI * 2);
-    e.x = kai.x + Math.cos(a) * 360; e.z = kai.z + Math.sin(a) * 360; e.y = 90;
+    e.x = kai.x + Math.cos(a) * 420; e.z = kai.z + Math.sin(a) * 420; e.y = 100;
     e.yaw = yawOf(kai.x - e.x, kai.z - e.z); e.pitch = -0.12; e.roll = 0; e.spd = 70;
     e.hp = FJ.hp; e.st = 0; e.ammo = FJ.gunAmmo; e.reload = 0; e.gunCd = 0; e.mslCd = 1.5; e.ai = "approach"; e.aiT = 0;
-    if (sim.phase === "play") sim.events.push({ t: "respawn" });
-    if (role === "pc") { pcCtl.aimYaw = e.yaw; pcCtl.aimPitch = e.pitch; }
+    if (e.id === myFid && isPcSide()) { pcCtl.aimYaw = e.yaw; pcCtl.aimPitch = e.pitch; pcMsg("", 0); }
   }
   function startSim() {
     BLD.forEach(function (b) { b.dead = false; b.hp = b.max; });
     sim.phase = "play"; sim.time = GAME_TIME; sim.winner = ""; sim.why = ""; sim.downs = 0;
-    kai.hp = KAIJU_HP; kai.firing = false; kai.heat = 0; kai.over = false; kai.x = 0; kai.z = 0; kai.dirHist = [];
-    var f = { id: 1, kind: "fighter", t: 0 };
-    sim.ents = [f]; sim.nextId = 2;
-    spawnFighter(f);
-    sim.events.push({ t: "start" });
+    // 戦闘機：親の分（1番）と、つながっている子のパソコンの分
+    var list = [newFighter(1, false)];
+    if (role === "pc") conns.forEach(function (c) { if (c.kind === "pc") list.push(newFighter(c.fid, true)); });
+    sim.ents = list;
+    kai.maxHp = Math.round(KAIJU_HP * (1 + HP_PER_EXTRA * (list.length - 1)));   // 戦闘機が多いほど、怪獣の体力も多い
+    kai.hp = kai.maxHp; kai.firing = false; kai.heat = 0; kai.over = false; kai.x = 0; kai.z = 0; kai.dirHist = [];
+    spawnFighter(list[0]);
+    sim.events.push({ t: "start", mhp: kai.maxHp });
   }
   // もう一度：建物も、戦闘機も、時間も、全部もどす
   function restartRound() { startSim(); hideEnd(); }
@@ -1494,8 +1703,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function killEnt(e) {
     if (e.st !== 0) return;
     sim.events.push({ t: "boom", p: [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], s: e.kind === "fighter" ? 1.6 : 0.8 });
-    if (e.kind === "fighter") { e.st = 1; e.down = 2.2; sim.downs++; sim.events.push({ t: "down", n: sim.downs }); }
-    else { e.st = 1; e.gone = true; }
+    if (e.kind === "fighter") {
+      e.st = 1; e.down = 2.2; e.life = (e.life || 0) + 1; e.downs = (e.downs || 0) + 1; sim.downs++;
+      sim.events.push({ t: "down", id: e.id, life: e.life, n: sim.downs, my: e.downs });
+    } else { e.st = 1; e.gone = true; }
   }
   // 建物にダメージ。こわれたとき、切る平面（plane: { n, p }）があれば切る。なければくずれる
   function dmgBld(i, amt, plane, hot) {
@@ -1512,9 +1723,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function applyArm(hits) {
     if (!sim || sim.phase !== "play") return;
     (hits.b || []).forEach(function (h) { if (BLD[h[0]]) dmgBld(h[0], h[1], { n: [h[2], h[3], h[4]], p: [h[5], h[6], h[7]] }, false); });
-    (hits.u || []).forEach(function (h) {
-      sim.ents.forEach(function (e) { if (e.id === h[0] && e.st === 0) { e.hp -= h[1]; if (e.hp <= 0) killEnt(e); } });
-    });
+    (hits.u || []).forEach(function (h) { var e = entById(h[0]); if (e && e.st === 0) { e.hp -= h[1]; if (e.hp <= 0) killEnt(e); } });
   }
   function rayEntsFromSim() {
     var out = [];
@@ -1531,7 +1740,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     e.spd = clamp(e.spd + thr * 35 * dt, FJ.minSpd, FJ.maxSpd);
     fwd(e.yaw, e.pitch, _fv);
     e.x += _fv.x * e.spd * dt; e.y += _fv.y * e.spd * dt; e.z += _fv.z * e.spd * dt;
-    if (e.y > 230) e.y = 230;
+    if (e.y > 260) e.y = 260;
   }
   // ぶつかったか："kaiju"、true、false
   function fighterCrash(e) {
@@ -1548,17 +1757,18 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function fireGun(e) {
     fwd(e.yaw + rand(-0.012, 0.012), e.pitch + rand(-0.012, 0.012), _gd);
     _go.set(e.x, e.y, e.z).addScaledVector(_gd, 9);
-    var maxT = 280, tk = rayKaiju(_go, _gd, maxT, kai.x, kai.z), lim = tk >= 0 ? tk : maxT, tb = lim;
+    var maxT = 280, tk = rayKaiju(_go, _gd, maxT, kai.x, kai.z), tb = tk >= 0 ? tk : maxT;
     for (var i = 0; i < BLD.length; i++) {
-      if (BLD[i].dead) continue;
-      var t = rayBld(_go, _gd, BLD[i], tb);
+      var b = BLD[i];
+      if (b.dead || Math.abs(b.x - _go.x) > tb + b.br || Math.abs(b.z - _go.z) > tb + b.br) continue;
+      var t = rayBld(_go, _gd, b, tb);
       if (t >= 0 && t < tb) tb = t;
     }
     if (_gd.y < -1e-6) { var tg = -_go.y / _gd.y; if (tg < tb) tb = tg; }
     var hitK = tk >= 0 && tk <= tb;
     var end = _go.clone().addScaledVector(_gd, hitK ? tk : tb);
-    sim.events.push({ t: "fire", k: "gun", a: r3(_go), b: r3(end), h: hitK ? 1 : 0 });
-    if (hitK) { hurtKaiju(FJ.gunDmg, e.x, e.z, r3(end), "g"); if (role === "pc") pcHitT = 0.25; }
+    sim.events.push({ t: "fire", id: e.id, a: r3(_go), b: r3(end), h: hitK ? 1 : 0 });
+    if (hitK) hurtKaiju(FJ.gunDmg, e.x, e.z, r3(end), "g");
   }
   function launchMissile(e) {
     fwd(e.yaw, e.pitch, _fv);
@@ -1621,33 +1831,32 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     _pcc.gun = pcCtl.gun; _pcc.msl = pcCtl.mslReq; pcCtl.mslReq = false;
     return _pcc;
   }
-  function stepFighter(e, dt) {
+  // 自分で飛ばす戦闘機（親の1番・CPU・子のパソコンの myF）。out には、撃った数などを数える
+  function stepOwnFighter(e, dt, ai, out) {
     if (e.st === 1) {
       // 撃ち落とされた：煙をふきながら落ちる
       fwd(e.yaw, e.pitch, _fv);
       e.x += _fv.x * e.spd * 0.7 * dt; e.z += _fv.z * e.spd * 0.7 * dt; e.y -= 30 * dt; e.roll += 5 * dt; e.pitch = Math.max(-0.8, e.pitch - dt * 0.6);
       e.down -= dt;
-      if (e.y <= 1 || e.down <= 0) {
-        e.st = 2; e.respawn = FJ.respawn;
-        sim.events.push({ t: "boom", p: [+e.x.toFixed(1), +Math.max(1, e.y).toFixed(1), +e.z.toFixed(1)], s: 1.4 });
-      }
+      if (e.y <= 1 || e.down <= 0) { e.st = 2; e.respawn = FJ.respawn; out.boom = true; }
       return;
     }
     if (e.st === 2) { e.respawn -= dt; if (e.respawn <= 0) spawnFighter(e); return; }
-    var c = role === "solo" ? aiFighter(e, dt) : pcControl();
+    var c = ai ? aiFighter(e, dt) : pcControl();
     var wy = c.yaw, wp = c.pitch;
-    if (Math.hypot(e.x, e.z) > 620) wy = yawOf(-e.x, -e.z);    // 外に出すぎたら、街へもどす
+    if (Math.hypot(e.x, e.z) > 900) wy = yawOf(-e.x, -e.z);    // 外に出すぎたら、街へもどす
     flyFighter(e, dt, wy, wp, c.thr);
     e.gunCd -= dt; e.mslCd -= dt;
     if (e.reload > 0) { e.reload -= dt; if (e.reload <= 0) e.ammo = FJ.gunAmmo; }
     if (c.gun && e.ammo > 0 && e.reload <= 0 && e.gunCd <= 0) {
-      e.gunCd = FJ.gunRate; e.ammo--; fireGun(e);
+      e.gunCd = FJ.gunRate; e.ammo--; out.gun++;
       if (e.ammo <= 0) e.reload = FJ.reload;
     }
-    if (c.msl && e.mslCd <= 0) { e.mslCd = FJ.mslCd; launchMissile(e); }
+    if (c.msl && e.mslCd <= 0) { e.mslCd = FJ.mslCd; out.msl = true; }
     var cr = fighterCrash(e);
-    if (cr) { if (cr === "kaiju") hurtKaiju(5, e.x, e.z, [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], "m"); killEnt(e); }
+    if (cr) out.crash = cr === "kaiju" ? "k" : "b";
   }
+  var _own = { gun: 0, msl: false, crash: "", boom: false };
   function stepSim(dt) {
     if (!sim) return;
     sim.clock += dt;
@@ -1667,8 +1876,14 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     for (i = 0; i < sim.ents.length; i++) {
       var e = sim.ents[i];
       e.t += dt;
-      if (e.kind === "fighter") stepFighter(e, dt);
-      else if (e.kind === "missile" && e.st === 0) flyMissile(e, dt);
+      if (e.kind === "missile") { if (e.st === 0) flyMissile(e, dt); continue; }
+      if (e.remote) continue;                    // 子のパソコンの戦闘機は、子から届いた値を使う
+      _own.gun = 0; _own.msl = false; _own.crash = ""; _own.boom = false;
+      stepOwnFighter(e, dt, role === "solo", _own);
+      while (_own.gun-- > 0) fireGun(e);
+      if (_own.msl) launchMissile(e);
+      if (_own.boom) sim.events.push({ t: "boom", p: [+e.x.toFixed(1), +Math.max(1, e.y).toFixed(1), +e.z.toFixed(1)], s: 1.4 });
+      if (_own.crash) { if (_own.crash === "k") hurtKaiju(5, e.x, e.z, [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], "m"); killEnt(e); }
     }
     // 光線
     if (kai.firing) {
@@ -1698,21 +1913,46 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     kai.firing = false;
     sim.events.push({ t: "end", w: who, why: why, pct: deadRatio(), dn: sim.downs });
   }
+  // 子のパソコンから届いた、その子の戦闘機の様子
+  function applyRemoteFighter(fid, d) {
+    if (!sim || sim.phase !== "play") return;
+    var e = entById(fid);
+    if (!e) { e = newFighter(fid, true); sim.ents.push(e); }
+    var s = d.s;
+    e.x = s[0]; e.y = s[1]; e.z = s[2]; e.yaw = s[3]; e.pitch = s[4]; e.roll = s[5]; e.spd = s[6];
+    if (d.st === 0 && e.st !== 0 && d.life >= e.life) { e.st = 0; e.hp = FJ.hp; }     // 復活。古い報告では生き返らせない
+    if (e.st === 0) {
+      for (var g = 0; g < (d.g || 0) && g < 6; g++) fireGun(e);
+      if (d.m) launchMissile(e);
+      if (d.c) { if (d.c === "k") hurtKaiju(5, e.x, e.z, [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], "m"); killEnt(e); }   // 子が自分でぶつかった
+    } else if (d.st !== 0) e.st = d.st;                       // 墜落中・復活待ちは、子の様子に合わせる
+  }
 
   // ================================================================
-  // 通信
+  // 通信（親：最初のパソコン。VR と、ほかのパソコン（子）が親につながる）
   // ================================================================
-  var role = "";          // "pc" / "vr" / "solo"
-  var peer = null, conn = null, netT = 0;
-  var remote = { e: [], time: GAME_TIME, phase: "lobby", hp: KAIJU_HP, pct: 0, dn: 0 };
+  var role = "";          // "pc"（親）/ "guest"（子のパソコン）/ "vr" / "solo"
+  var peer = null, conn = null, netT = 0, conns = [], vrConn = null;
+  var remote = { e: [], time: GAME_TIME, phase: "lobby", hp: KAIJU_HP, mhp: KAIJU_HP, pct: 0, dn: 0 };
+  function isVrSide() { return role === "vr" || role === "solo"; }
+  function isPcSide() { return role === "pc" || role === "guest"; }
   function serEnts() {
     return sim.ents.map(function (e) {
       return [e.id, KIND_LIST.indexOf(e.kind), +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(3), e.st, +e.pitch.toFixed(3), +(e.roll || 0).toFixed(2)];
     });
   }
+  function q4(q) { return [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4), +q.w.toFixed(4)]; }
   function sendState() {
-    if (!conn || !conn.open) return;
-    conn.send({ t: "s", e: serEnts(), tm: +sim.time.toFixed(2), ph: sim.phase, hp: +kai.hp.toFixed(1), pct: +(deadRatio()).toFixed(3), dn: sim.downs, ev: sim.events });
+    if (!conns.length) return;
+    var msg = { t: "s", e: serEnts(), tm: +sim.time.toFixed(2), ph: sim.phase, hp: +kai.hp.toFixed(1), mhp: kai.maxHp, pct: +(deadRatio()).toFixed(3), dn: sim.downs,
+      k: [+kai.x.toFixed(2), +kai.z.toFixed(2), +kai.bodyYaw.toFixed(3), q4(kai.headQ), q4(kai.gunQ), Math.round(kai.heat), kai.over ? 1 : 0, kai.firing ? 1 : 0], ev: sim.events };
+    conns.forEach(function (c) { if (c.c.open && c.kind) c.c.send(msg); });
+  }
+  function updateLobby() {
+    var pcs = conns.filter(function (c) { return c.kind === "pc"; }).length;
+    $("status").textContent = "VR：" + (vrConn ? "つながりました" : "待っています") + " ・ パソコン：" + (pcs + 1) + "台（あなたを入れて）";
+    $("status").className = "";
+    $("btnStart").disabled = !vrConn;
   }
   function hostSetup() {
     var code = String(Math.floor(1000 + Math.random() * 9000));
@@ -1720,40 +1960,74 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     peer = new Peer(PREFIX + code, { debug: 1 });
     peer.on("open", function () { $("status").textContent = "VRの人を待っています（合言葉 " + code + "）"; });
     peer.on("connection", function (c) {
-      conn = c;
-      c.on("open", function () { $("status").textContent = "VRの人とつながりました！ スタートを押してください"; $("status").className = ""; $("btnStart").disabled = false; });
+      var info = { c: c, kind: null, fid: 0 };
+      conns.push(info);
       c.on("data", function (d) {
         if (!d || !d.t) return;
-        if (d.t === "h") {
+        if (d.t === "hello") {
+          if (d.r === "vr") {
+            if (vrConn) { c.send({ t: "full" }); return; }
+            info.kind = "vr"; vrConn = info;
+          } else {
+            info.kind = "pc"; info.fid = sim.nextFid++;
+            c.send({ t: "welcome", fid: info.fid });
+            if (sim.phase === "play") { sim.ents.push(newFighter(info.fid, true)); c.send({ t: "s", e: serEnts(), tm: sim.time, ph: sim.phase, hp: kai.hp, mhp: kai.maxHp, pct: deadRatio(), dn: sim.downs, ev: [{ t: "start", mhp: kai.maxHp }] }); }
+          }
+          updateLobby();
+        } else if (info.kind === "vr" && d.t === "h") {
           kai.headQ.set(d.q[0], d.q[1], d.q[2], d.q[3]); kai.gunQ.set(d.g[0], d.g[1], d.g[2], d.g[3]);
           kai.firing = !!d.f && sim && sim.phase === "play"; kai.heat = d.ht || 0; kai.over = !!d.o;
           if (d.p && sim && sim.phase === "play") { kai.x = d.p[0]; kai.z = d.p[1]; }
-        } else if (d.t === "arm") applyArm(d);
+        } else if (info.kind === "vr" && d.t === "arm") applyArm(d);
+        else if (info.kind === "pc" && d.t === "fj") applyRemoteFighter(info.fid, d);
         else if (d.t === "restart" && sim && sim.phase === "end") restartRound();
       });
-      c.on("close", function () { $("status").textContent = "VRの人との接続が切れました"; $("status").className = "bad"; kai.firing = false; });
+      c.on("close", function () {
+        conns = conns.filter(function (o) { return o !== info; });
+        if (info === vrConn) { vrConn = null; kai.firing = false; }
+        if (info.kind === "pc" && sim) sim.ents = sim.ents.filter(function (e) { return e.id !== info.fid; });
+        updateLobby();
+        if (info.kind === "vr") { $("status").textContent = "VRの人との接続が切れました"; $("status").className = "bad"; }
+      });
     });
     peer.on("error", function (e) { $("status").textContent = netErr(e); $("status").className = "bad"; });
   }
-  function joinSetup(code) {
-    $("status2").textContent = "つないでいます…";
+  // VR・子のパソコンが、親につなぐ
+  function joinSetup(code, asPc) {
+    var st = asPc ? $("status3") : $("status2");
+    st.textContent = "つないでいます…";
     peer = new Peer(undefined, { debug: 1 });
     peer.on("open", function () {
       conn = peer.connect(PREFIX + code, { reliable: true });
       conn.on("open", function () {
-        $("cardJoin").hidden = true; $("cardEnter").hidden = false;
-        $("enterEyebrow").textContent = "つながりました";
-        $("enterText").textContent = "VRに入って、パソコンの人のスタートを待ってください。";
+        conn.send({ t: "hello", r: asPc ? "pc" : "vr" });
+        if (!asPc) {
+          $("cardJoin").hidden = true; $("cardEnter").hidden = false;
+          $("enterEyebrow").textContent = "つながりました";
+          $("enterText").textContent = "VRに入って、パソコンの人のスタートを待ってください。";
+        }
       });
       conn.on("data", function (d) {
-        if (!d || d.t !== "s") return;
-        remote.e = d.e; remote.time = d.tm; remote.phase = d.ph; remote.hp = d.hp; remote.pct = d.pct; remote.dn = d.dn || 0;
-        (d.ev || []).forEach(handleEvent);
+        if (!d || !d.t) return;
+        if (d.t === "welcome") {
+          myFid = d.fid;
+          $("cardJoinPc").hidden = true; $("cardWait").hidden = false;
+        } else if (d.t === "full") {
+          st.textContent = "VRの人は、もう1人つながっています（VRは1人まで）";
+        } else if (d.t === "s") {
+          remote.e = d.e; remote.time = d.tm; remote.phase = d.ph; remote.hp = d.hp; remote.mhp = d.mhp || KAIJU_HP; remote.pct = d.pct; remote.dn = d.dn || 0;
+          if (d.k && role === "guest") {
+            var k = d.k; kai.x = k[0]; kai.z = k[1]; kai.bodyYaw = k[2];
+            kai.headQ.set(k[3][0], k[3][1], k[3][2], k[3][3]); kai.gunQ.set(k[4][0], k[4][1], k[4][2], k[4][3]);
+            kai.heat = k[5]; kai.over = !!k[6]; kai.firing = !!k[7];
+          }
+          (d.ev || []).forEach(handleEvent);
+        }
       });
       conn.on("close", function () { showEnd("接続が切れました", "#ff4e5a"); });
-      setTimeout(function () { if (!conn || !conn.open) $("status2").textContent = "15秒たってもつながりません。合言葉とネットワークを確かめてください"; }, 15000);
+      setTimeout(function () { if (!conn || !conn.open) st.textContent = "15秒たってもつながりません。合言葉とネットワークを確かめてください"; }, 15000);
     });
-    peer.on("error", function (e) { $("status2").textContent = netErr(e); });
+    peer.on("error", function (e) { st.textContent = netErr(e); });
   }
   function netErr(e) {
     var t = e && e.type;
@@ -1763,22 +2037,48 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (t === "browser-incompatible") return "このブラウザは、つなぐ仕組みに対応していません";
     return "エラー：" + (t || e);
   }
+  // 子のパソコン：自分の戦闘機を飛ばして、親に送る
+  var gOut = { gun: 0, msl: false, crash: "", boom: false }, gSend = { g: 0, m: 0, c: "" }, myDowns = 0;
+  function stepGuest(dt) {
+    if (!myF || remote.phase !== "play") return;
+    gOut.gun = 0; gOut.msl = false; gOut.crash = ""; gOut.boom = false;
+    var wasAlive = myF.st === 0;
+    stepOwnFighter(myF, dt, false, gOut);
+    gSend.g += gOut.gun; if (gOut.msl) gSend.m = 1;
+    if (gOut.crash && wasAlive) { gSend.c = gOut.crash; myF.st = 1; myF.down = 2.2; }
+    if (gOut.boom) { explode(myF.x, Math.max(1, myF.y), myF.z, 1.4); playBoom(1.4); }
+    netT += dt;
+    if (conn && conn.open && (netT > NET_RATE || gSend.c)) {
+      netT = 0;
+      conn.send({ t: "fj", s: [+myF.x.toFixed(2), +myF.y.toFixed(2), +myF.z.toFixed(2), +myF.yaw.toFixed(3), +myF.pitch.toFixed(3), +myF.roll.toFixed(2), +myF.spd.toFixed(1)],
+        st: myF.st, life: myF.life, g: gSend.g, m: gSend.m, c: gSend.c });
+      gSend.g = 0; gSend.m = 0; gSend.c = "";
+    }
+  }
+  // 自分の戦闘機（親は sim の1番、子は myF）
+  function myFighter() { return role === "guest" ? myF : fighterOf(); }
 
-  // 受けとった出来事（どちらの画面でも同じ処理）
+  // 受けとった出来事（どの画面でも同じ処理）
   var kaijuFallT = -1, kaijuHitK = 0, pcMsgT = 0;
-  function isVrSide() { return role === "vr" || role === "solo"; }
-  function pcMsg(text, sec) { var el = $("pcMsg"); el.textContent = text; el.hidden = !text; pcMsgT = sec || 0; }
+  function pcMsg(text, sec) { var el = $("pcMsg"); if (!el) return; el.textContent = text; el.hidden = !text; pcMsgT = sec || 0; }
   function handleEvent(ev) {
     var vrSide = isVrSide();
     if (ev.t === "start") {
-      // こわれた建物は、VRの側でも必ずもどす
+      // こわれた建物は、どの画面でも必ずもどす
       BLD.forEach(function (b, i) { b.dead = false; b.hp = b.max; bldReset(i); });
       clearFx(); hideEnd();
       heat = 0; overheated = false; holdOk = false; restartHold = 0; hitCd = {}; walkX = 0; walkZ = 0;
       fadeT = -1; deathFade.material.opacity = 0; deathFade.visible = false; hurtK = 0; killFlashT = 0;
       arrows.forEach(function (a) { a.t = 0; a.m.visible = false; });
       kaijuFallT = -1; kaiju.rotation.x = 0; kaiju.position.y = 0;
+      if (ev.mhp) { kai.maxHp = ev.mhp; remote.mhp = ev.mhp; }
       if (!vrSide) pcMsg("", 0);
+      if (role === "guest") {
+        // 子のパソコン：自分の戦闘機を出して、画面を切りかえる
+        myF = newFighter(myFid, false); myDowns = 0; kai.x = 0; kai.z = 0;
+        spawnFighter(myF);
+        $("overlay").hidden = true; $("pcHud").hidden = false;
+      }
     } else if (ev.t === "bld") {
       BLD[ev.i].dead = true; bldFall(ev.i);
     } else if (ev.t === "cut") {
@@ -1791,6 +2091,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       tracer(ev.a, b, 0xfff0a0, 1.6, 0.2, function () { flash(b[0], b[1], b[2], hitK ? 0xff5030 : 0xffc080, hitK ? 7 : 3, 0.25); });
       tracer(ev.a, [b[0] + rand(-1.5, 1.5), b[1] + rand(-1.5, 1.5), b[2] + rand(-1.5, 1.5)], 0xfff0a0, 1.2, 0.24);
       if (Math.random() < 0.5) playShot();
+      if (hitK && ev.id === myFid && isPcSide()) pcHitT = 0.25;
     } else if (ev.t === "launch") {
       noise(0.6, 0.15, 1800); tone(500, 0.5, 0.06, "sawtooth", 0, 1200);
     } else if (ev.t === "hurt") {
@@ -1804,9 +2105,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       } else kaijuHitK = 1;
     } else if (ev.t === "down") {
       if (vrSide) { killFlashT = 2.2; [660, 880, 1100].forEach(function (f, i) { tone(f, 0.18, 0.1, "triangle", i * 0.08); }); }
-      else { pcMsg("撃ち落とされた！ " + FJ.respawn + "秒で復活します", 0); playLose(); }
-    } else if (ev.t === "respawn") {
-      if (!vrSide) pcMsg("", 0);
+      else if (ev.id === myFid) {
+        if (role === "guest" && myF) { myF.life = ev.life; myDowns++; if (myF.st === 0) { myF.st = 1; myF.down = 2.2; } }
+        pcMsg("撃ち落とされた！ " + FJ.respawn + "秒で復活します", 0); playLose();
+      }
     } else if (ev.t === "end") {
       var won = (ev.w === "vr") === vrSide;
       var sub;
@@ -1835,6 +2137,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       var id = e[0], kind = KIND_LIST[e[1]], x = e[2], y = e[3], z = e[4], yaw = e[5], st = e[6], pitch = e[7] || 0, roll = e[8] || 0;
+      var mine = role === "guest" && id === myFid && myF;
+      if (mine) { x = myF.x; y = myF.y; z = myF.z; yaw = myF.yaw; st = myF.st; pitch = myF.pitch; roll = myF.roll; }   // 自分の戦闘機は、自分の値で
       alive[id] = true;
       var v = views[id];
       if (!v) {
@@ -1842,7 +2146,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         v.obj.rotation.order = "YXZ"; scene.add(v.obj);
       }
       if (Math.abs(x - v.x) + Math.abs(y - v.y) + Math.abs(z - v.z) > 60) { v.x = x; v.y = y; v.z = z; }
-      var k = interp ? Math.min(1, dt * 12) : 1;
+      var k = interp && !mine ? Math.min(1, dt * 12) : 1;
       v.x += (x - v.x) * k; v.y += (y - v.y) * k; v.z += (z - v.z) * k;
       v.yaw += angDiff(yaw, v.yaw) * k; v.pitch += (pitch - v.pitch) * k; v.roll += (roll - v.roll) * k;
       v.st = st; v.t += dt;
@@ -1853,10 +2157,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       if (kind === "fighter") {
         o.userData.burn.scale.setScalar(st === 0 ? 6 + Math.random() * 2 : 3);
         o.userData.blinks.forEach(function (bl) { bl.material.opacity = st === 0 && Math.sin(v.t * 6) > 0 ? 0.95 : 0.15; });
-        if (st === 1 && v.smokeT <= 0) { v.smokeT = 0.07; smoke(v.x, v.y, v.z, 7, 1.8, 0x302828); if (Math.random() < 0.5) flash(v.x, v.y, v.z, 0xff7a30, 6, 0.25); }
+        if (st === 1 && v.smokeT <= 0) { v.smokeT = LOW ? 0.14 : 0.07; smoke(v.x, v.y, v.z, 7, 1.8, 0x302828); if (Math.random() < 0.5) flash(v.x, v.y, v.z, 0xff7a30, 6, 0.25); }
       } else if (kind === "missile") {
         o.userData.warn.material.opacity = Math.sin(v.t * 20) > 0 ? 1 : 0.3;
-        if (v.smokeT <= 0) { v.smokeT = 0.04; smoke(v.x, v.y, v.z, 2.5, 1.2, 0xd8d0d0); }
+        if (v.smokeT <= 0) { v.smokeT = LOW ? 0.08 : 0.04; smoke(v.x, v.y, v.z, 2.5, 1.2, 0xd8d0d0); }
         var md = Math.hypot(v.x - kaiju.position.x, v.z - kaiju.position.z);
         if (st === 0 && md < nearestMsl) nearestMsl = md;
       }
@@ -1908,8 +2212,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var cand = [], i;
     for (i = 0; i < BLD.length; i++) {
       var bb = BLD[i];
-      if (bb.dead || hitCd["b" + i] > 0) continue;
-      if (Math.hypot(bb.x - S.x, bb.z - S.z) < ARM_LEN + 3 + bb.br) cand.push(i);
+      if (bb.dead || hitCd["b" + i] > 0 || Math.abs(bb.x - S.x) > ARM_LEN + 3 + bb.br || Math.abs(bb.z - S.z) > ARM_LEN + 3 + bb.br) continue;
+      cand.push(i);
     }
     var hb = [], hu = [], seenB = {}, seenU = {}, hitPt = null;
     var steps = Math.max(1, Math.ceil(ang / 0.06));
@@ -1955,20 +2259,20 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   canvas.addEventListener("pointerdown", function (e) {
     startAudio();
-    if (role === "pc") { pcPointerDown(e); return; }
+    if (isPcSide()) { pcPointerDown(e); return; }
     if (renderer.xr.isPresenting || !isVrSide()) return;
     dragging = true; lastX = e.clientX; lastY = e.clientY;
     if (e.button === 0) { mouseFire = true; holdOk = endedNow; }
   });
   window.addEventListener("pointermove", function (e) {
-    if (role === "pc") { pcPointerMove(e); return; }
+    if (isPcSide()) { pcPointerMove(e); return; }
     if (!dragging) return;
     flatYaw -= (e.clientX - lastX) * 0.004; flatPitch -= (e.clientY - lastY) * 0.004;
     flatPitch = clamp(flatPitch, -1.35, 0.6);
     lastX = e.clientX; lastY = e.clientY;
   });
   window.addEventListener("pointerup", function (e) {
-    if (role === "pc") { pcPointerUp(e); return; }
+    if (isPcSide()) { pcPointerUp(e); return; }
     mouseFire = false; dragging = false;
   });
 
@@ -1978,9 +2282,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var keys = {}, locked = false;
   window.addEventListener("keydown", function (e) {
     keys[e.code] = true;
-    if (role !== "pc") return;
+    if (!isPcSide()) return;
     if (e.code === "Space") { e.preventDefault(); pcCtl.mslReq = true; }
-    if (e.code === "Enter" && sim && sim.phase === "end") restartRound();
+    if (e.code === "Enter") {
+      if (role === "pc" && sim && sim.phase === "end") restartRound();
+      else if (role === "guest" && remote.phase === "end" && conn && conn.open) conn.send({ t: "restart" });
+    }
   });
   window.addEventListener("keyup", function (e) { keys[e.code] = false; });
   document.addEventListener("pointerlockchange", function () { locked = document.pointerLockElement === canvas; });
@@ -1988,8 +2295,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function lockMouse() {
     try { var pr = canvas.requestPointerLock && canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
   }
+  function pcPlaying() { return role === "pc" ? (sim && sim.phase === "play") : remote.phase === "play"; }
   function pcPointerDown(e) {
-    if (!locked && sim && sim.phase === "play") lockMouse();
+    if (!locked && pcPlaying()) lockMouse();
     if (e.button === 0) pcCtl.gun = true;
     if (e.button === 2) pcCtl.mslReq = true;
   }
@@ -2069,7 +2377,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   // 1コマごとの処理
   // ================================================================
   var clock = new THREE.Clock();
-  var infoT = 0, _hy = new THREE.Euler(), _ad = new THREE.Vector3(), armGeo = newGeom(), warnT = 0, heartT = 0;
+  var infoT = 0, _hy = new THREE.Euler(), _ad = new THREE.Vector3(), armGeo = newGeom(), warnT = 0, heartT = 0, _camW = new THREE.Vector3();
   var FLAT_HINT = "左ボタンを押している間 光線 ・ ドラッグで向きを変える（腕もついてくる。速く動かすと切れる）・ 右ドラッグは見回すだけ ・ W/S で歩く";
   function tick() {
     var dt = Math.min(clock.getDelta(), 0.05);
@@ -2142,7 +2450,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       if (role === "solo") { kai.headQ.copy(headQ); kai.gunQ.copy(gunQ); kai.bodyYaw = bodyYaw; kai.firing = fireNow; kai.heat = heat; kai.over = overheated; kai.x = walkX; kai.z = walkZ; }
     }
 
-    // 計算（パソコン側、ひとりで遊ぶとき）
+    // 計算（親のパソコン、ひとりで遊ぶとき）・子のパソコンは自分の戦闘機だけ動かす
     if (role === "pc" || role === "solo") {
       stepSim(dt);
       var evs = sim.events;
@@ -2150,6 +2458,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       if (role === "pc") { if (netT > NET_RATE) { netT = 0; sendState(); sim.events = []; evs.forEach(handleEvent); } }
       else { sim.events = []; evs.forEach(handleEvent); }
       syncViews(serEnts(), dt, false);
+    } else if (role === "guest") {
+      stepGuest(dt);
+      syncViews(remote.e, dt, true);
     } else if (role === "vr") {
       syncViews(remote.e, dt, true);
     }
@@ -2158,8 +2469,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var hq = vrSide ? headQ : kai.headQ, gq = vrSide ? gunQ : kai.gunQ, by = vrSide ? bodyYaw : kai.bodyYaw;
     var kpx = vrSide ? walkX : kai.x, kpz = vrSide ? walkZ : kai.z;
     poseKaiju(hq, gq, by, kpx, kpz, vrSide ? heat : kai.heat, vrSide ? overheated : kai.over, dt);
-    var beamOn = vrSide ? fireNow : (kai.firing && sim && sim.phase === "play");
-    var ents = role === "vr" ? rayEntsFromViews() : (sim ? rayEntsFromSim() : []);
+    var beamOn = vrSide ? fireNow : (kai.firing && isPcSide() && pcPlaying());
+    var ents = (role === "vr" || role === "guest") ? rayEntsFromViews() : (sim ? rayEntsFromSim() : []);
     if (beamOn || (vrSide && role)) computeBeam(hq, gq, by, kpx, kpz, ents, vrBeam);
     drawBeam(beamOn, vrBeam.g.mouth, vrBeam.end);
     beamSound(beamOn);
@@ -2181,9 +2492,11 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     updateBuildings(dt);
     updateCars(dt, kpx, kpz);
     updateHighway(dt);
+    streetLights.material.size = LOW ? 2.4 : 3.2;
 
     // VR：やられている感（赤いふち・撃たれた方向の矢印・体力が少ないときの点滅と心臓の音・ミサイル警告）
-    var hpNow = role === "solo" ? kai.hp : remote.hp, lowHp = vrSide && role && hpNow / KAIJU_HP < 0.3 && playingNow();
+    var hpNow = role === "solo" ? kai.hp : remote.hp, hpMax = role === "solo" ? kai.maxHp : remote.mhp;
+    var lowHp = vrSide && role && hpNow / hpMax < 0.3 && playingNow();
     if (hurtK > 0) hurtK = Math.max(0, hurtK - dt * 1.4);
     var veil = Math.max(hurtK, lowHp ? 0.28 + 0.22 * Math.sin(_now * 6) : 0);
     hurtVeil.visible = vrSide && veil > 0.01; hurtVeil.material.opacity = veil;
@@ -2239,12 +2552,14 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         infoT = 0.12; infoDirty = false;
         var tm = role === "solo" ? sim.time : remote.time, ph = role === "solo" ? sim.phase : remote.phase;
         var pc = role === "solo" ? deadRatio() : remote.pct, kills = role === "solo" ? sim.downs : remote.dn;
-        drawInfo(tm, pc, hpNow, heat, overheated, ph, kills, nearestMsl < 180 && playingNow());
+        drawInfo(tm, pc, hpNow, heat, overheated, ph, kills, nearestMsl < 180 && playingNow(), hpMax);
       }
       if (!inXR && !$("flatHint").hidden && !endedNow) $("flatHint").textContent = overheated ? "オーバーヒート！ 少し待って…" : FLAT_HINT;
     }
 
-    if (role === "pc") pcView(dt);
+    if (isPcSide()) pcView(dt);
+    // 背景（空・夕日・山）は、カメラについてくる
+    camera.getWorldPosition(_camW); bg.position.set(_camW.x, 0, _camW.z);
     renderer.render(scene, camera);
   }
 
@@ -2259,7 +2574,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     return !behind;
   }
   function pcView(dt) {
-    var f = fighterOf();
+    var f = myFighter();
     if (f && f.st === 0) {
       // 照準の向きは、機体の向きから離れすぎないようにする
       var dyaw = angDiff(pcCtl.aimYaw, f.yaw);
@@ -2274,7 +2589,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       fwd(f.yaw, f.pitch, _fv);
       $("reticle").hidden = !placeMark($("reticle"), f.x + _fv.x * 200, f.y + _fv.y * 200, f.z + _fv.z * 200, false);
     } else {
-      // 墜落中・復活を待つ間：怪獣を遠くから見る
+      // 墜落中・復活を待つ間・始まる前：怪獣を遠くから見る
       _pv.set(kai.x + 130, 70, kai.z + 130);
       pcCam.lerp(_pv, Math.min(1, dt * 1.5));
       camera.position.copy(pcCam); camera.lookAt(kai.x, 25, kai.z);
@@ -2282,12 +2597,18 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     }
     pcHitT = Math.max(0, pcHitT - dt);
     $("reticle").className = pcHitT > 0 ? "hit" : "";
-    $("kMark").hidden = sim.phase !== "play";
-    if (!$("kMark").hidden) placeMark($("kMark"), kai.x, 30, kai.z, true);
-    var t = Math.max(0, Math.ceil(sim.time)), mm = Math.floor(t / 60), ss = t % 60;
-    var hud = [sim.phase === "play" ? "のこり " + mm + ":" + (ss < 10 ? "0" : "") + ss : (sim.phase === "end" ? "おわり" : "待機中"),
-      "こわされた " + Math.floor(deadRatio() * 100) + "% / 70%", Math.max(0, kai.hp / KAIJU_HP * 100).toFixed(0),
-      "撃ち落とされた " + sim.downs + "回",
+    var playing = pcPlaying();
+    $("kMark").hidden = !playing;
+    if (playing) placeMark($("kMark"), kai.x, 30, kai.z, true);
+    var host = role === "pc";
+    var tmv = host ? sim.time : remote.time, ph = host ? sim.phase : remote.phase;
+    var pct = host ? deadRatio() : remote.pct, hp = host ? kai.hp : remote.hp, mhp = host ? kai.maxHp : remote.mhp;
+    var nf = host ? sim.ents.filter(function (e) { return e.kind === "fighter"; }).length : remote.e.filter(function (e) { return e[1] === 0; }).length;
+    var myDn = host ? (f ? f.downs || 0 : 0) : myDowns;
+    var t = Math.max(0, Math.ceil(tmv)), mm = Math.floor(t / 60), ss = t % 60;
+    var hud = [ph === "play" ? "のこり " + mm + ":" + (ss < 10 ? "0" : "") + ss : (ph === "end" ? "おわり" : "待機中"),
+      "こわされた " + Math.floor(pct * 100) + "% / 70%", Math.max(0, hp / mhp * 100).toFixed(0),
+      "戦闘機 " + nf + "機 ・ 撃ち落とされた " + myDn + "回",
       f ? (f.reload > 0 ? "機関砲 装てん中…" : "機関砲 " + f.ammo) : "",
       f ? (f.mslCd > 0 ? "ミサイル " + Math.ceil(f.mslCd) + "秒" : "ミサイル OK") : "",
       f ? "速さ " + Math.round(f.spd * 3.6) + "km/h" : "", f ? "高さ " + Math.round(f.y) + "m" : "",
@@ -2298,7 +2619,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       $("pcGun").textContent = p[4]; $("pcMsl").textContent = p[5]; $("pcSpd").textContent = p[6]; $("pcAlt").textContent = p[7];
       if (p[8]) pcMsg("撃ち落とされた！ " + p[8], 0);
     }
-    $("pcHint").hidden = locked || sim.phase !== "play";
+    $("pcHint").hidden = locked || !playing;
   }
 
   function onResize() {
@@ -2316,11 +2637,13 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     K.head.visible = false; K.neck.visible = false;     // 自分の目の位置なので、頭は出さない
     rig.position.set(0, HEAD_Y, 0); camera.position.set(0, 0, 0); camera.rotation.set(flatPitch, flatYaw, 0);
     camera.fov = 72; camera.updateProjectionMatrix();
+    setQuality(true);
   }
   function setupPcView() {
     K.head.visible = true; K.neck.visible = true;
     rig.position.set(0, 0, 0);
     camera.fov = 62; camera.updateProjectionMatrix();
+    setQuality(false);
   }
 
   $("btnBack").addEventListener("click", function () {
@@ -2330,7 +2653,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   $("btnRolePC").addEventListener("click", function () {
     $("btnBack").hidden = false;
     startAudio();
-    role = "pc";
+    role = "pc"; myFid = 1;
     $("cardMain").hidden = true; $("cardHost").hidden = false;
     sim = makeSim();
     setupPcView();
@@ -2342,6 +2665,25 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     startSim(); hideEnd();
     lockMouse();
   });
+  $("btnJoinPC").addEventListener("click", function () {
+    $("btnBack").hidden = false;
+    startAudio();
+    role = "guest";
+    $("cardMain").hidden = true; $("cardJoinPc").hidden = false;
+    setupPcView();
+    $("codeInputPc").focus();
+  });
+  var connectingPc = false;
+  function tryConnectPc() {
+    if (connectingPc) return;
+    var code = $("codeInputPc").value.replace(/\D/g, "");
+    if (code.length !== 4) { $("status3").textContent = "4けたの数字を入れてください"; return; }
+    connectingPc = true;
+    setTimeout(function () { connectingPc = false; }, 16000);
+    joinSetup(code, true);
+  }
+  $("btnConnectPc").addEventListener("click", tryConnectPc);
+  $("codeInputPc").addEventListener("input", function () { if ($("codeInputPc").value.replace(/\D/g, "").length === 4) tryConnectPc(); });
   $("btnRoleVR").addEventListener("click", function () {
     $("btnBack").hidden = false;
     startAudio();
@@ -2357,7 +2699,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     setupVrView();
     $("cardMain").hidden = true; $("cardEnter").hidden = false;
     $("enterEyebrow").textContent = "ひとりで遊ぶ";
-    $("enterText").textContent = "CPUの戦闘機がおそってきます。3分以内に街の70%をこわしてください。";
+    $("enterText").textContent = "CPUの戦闘機がおそってきます。5分以内に街の70%をこわしてください。";
   });
   var keypad = $("keypad");
   ["1", "2", "3", "4", "5", "6", "7", "8", "9", "けす", "0", "←"].forEach(function (k) {
@@ -2378,13 +2720,14 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (code.length !== 4) { $("status2").textContent = "4けたの数字を入れてください"; return; }
     connecting = true;
     setTimeout(function () { connecting = false; }, 16000);
-    joinSetup(code);
+    joinSetup(code, false);
   }
   $("btnConnect").addEventListener("click", function () { tryConnect(); });
   function beginSolo() { if (role === "solo") { startSim(); hideEnd(); } }
   $("btnEnterVR").addEventListener("click", function () {
     startAudio();
     if (!navigator.xr) return;
+    setQuality(true);
     navigator.xr.requestSession("immersive-vr").then(function (session) {
       session.addEventListener("end", function () { $("overlay").hidden = false; onResize(); });
       return renderer.xr.setSession(session).then(function () {
