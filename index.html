@@ -1,0 +1,1896 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>怪獣</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+/* 夕暮れの街。紫の夜空に、夕日のオレンジの線のカードを重ねる。 */
+:root {
+  --night: #140c1c;
+  --card: rgba(26, 14, 30, 0.92);
+  --ink: #fbe9dc;
+  --dim: #b49aa6;
+  --sun: #ff8a4c;
+  --alert: #ff4e5a;
+  --beam: #8ff0ff;
+  --line: rgba(255, 138, 76, 0.3);
+  --font-display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", "Yu Gothic", sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--night); color: var(--ink); font-family: var(--font-body); overflow: hidden; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#overlay {
+  position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: center; overflow: auto;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: radial-gradient(ellipse at center, rgba(20,12,28,0.25), rgba(20,12,28,0.85));
+}
+.card {
+  width: 100%; max-width: 32rem; margin: auto 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+  padding: 1.4rem 1.4rem 1.2rem; display: flex; flex-direction: column; gap: 0.85rem;
+}
+.eyebrow { margin: 0; font-size: 0.74rem; letter-spacing: 0.2em; color: var(--dim); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.6rem, 10vw, 3.6rem); line-height: 1.05; margin: 0; color: var(--ink); }
+.dusk { height: 3px; background: linear-gradient(90deg, #5a3570, var(--sun), #ffd080, var(--sun), #5a3570); }
+.how { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; font-size: 0.9rem; line-height: 1.55; }
+.how li { display: grid; grid-template-columns: 6.2rem 1fr; gap: 0.6rem; }
+.how b { color: var(--sun); }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+button {
+  font: inherit; font-weight: 700; font-size: 1.05rem; padding: 0.85rem 1rem; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--sun); color: var(--ink); background: transparent; flex: 1 1 9rem; min-height: 3.2rem;
+}
+button.primary { background: var(--sun); color: #2a1008; }
+.card > button { flex: none; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#note, .small { margin: 0; font-size: 0.82rem; color: var(--dim); line-height: 1.6; }
+#code { font-family: var(--font-display); font-size: 3.4rem; letter-spacing: 0.3em; text-align: center; color: var(--sun); font-variant-numeric: tabular-nums; }
+#codeInput { font: inherit; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; width: 100%; box-sizing: border-box; padding: 0.4rem; border-radius: 4px; border: 1px solid var(--line); background: #0e0814; color: var(--ink); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+.keypad button { font-size: 1.5rem; min-height: 2.9rem; padding: 0.4rem; flex: none; }
+#status { font-weight: 700; color: var(--sun); margin: 0; }
+#status.bad { color: var(--alert); }
+
+/* パソコン（防衛隊）の画面 */
+#pcHud { position: fixed; inset: 0; pointer-events: none; }
+#pcTop {
+  position: absolute; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 8px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-left: calc(max(16px, env(safe-area-inset-left, 0px)) + 11rem); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.chip { background: rgba(20, 10, 24, 0.8); border: 1px solid var(--line); border-radius: 4px; padding: 0.45rem 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar { display: inline-block; width: 7rem; height: 0.6rem; background: rgba(255,255,255,0.15); border-radius: 2px; vertical-align: middle; margin-left: 0.4rem; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--alert); }
+#pcBottom {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.unit { pointer-events: auto; flex: none; min-height: 0; padding: 0.5rem 0.8rem; font-size: 0.9rem; background: rgba(20,10,24,0.85); }
+.unit[aria-pressed="true"] { background: var(--sun); color: #2a1008; }
+#pcHint { position: absolute; left: 0; right: 0; bottom: max(64px, calc(env(safe-area-inset-bottom, 0px) + 64px)); margin: 0; text-align: center; color: var(--dim); font-size: 0.85rem; text-shadow: 0 0 6px #000; }
+#endMsg { position: fixed; left: 0; right: 0; top: 34%; text-align: center; font-family: var(--font-display); font-size: clamp(2rem, 7vw, 3.4rem); pointer-events: none; text-shadow: 0 0 18px rgba(0,0,0,0.9); }
+#btnBack {
+  position: fixed; z-index: 20; flex: none; min-height: 0; font-size: 0.85rem; padding: 0.45rem 0.8rem;
+  top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px));
+  background: rgba(20, 10, 24, 0.85);
+}
+#flatHint { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--dim); font-size: 0.85rem; pointer-events: none; text-shadow: 0 0 6px #000; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- パソコン（防衛隊）の表示 -->
+<div id="pcHud" hidden>
+  <div id="pcTop">
+    <div class="chip" id="pcTime">のこり 3:00</div>
+    <div class="chip" id="pcPts">ポイント 6</div>
+    <div class="chip" id="pcPct">こわされた 0% / 70%</div>
+    <div class="chip">怪獣の体力<span class="bar"><i id="pcHp" style="width:100%"></i></span></div>
+  </div>
+  <p id="pcHint">地面をクリックして呼ぶ ・ 右ドラッグかQ/Eで回す ・ ホイールで近づく ・ 1〜4で種類</p>
+  <div id="pcBottom">
+    <button class="unit" data-kind="tank" aria-pressed="true">1 戦車（2pt・遅いが固い）</button>
+    <button class="unit" data-kind="heli" aria-pressed="false">2 ヘリ（3pt・顔のまわりをじゃま）</button>
+    <button class="unit" data-kind="jet" aria-pressed="false">3 戦闘機（5pt・一気にけずる）</button>
+    <button class="unit" data-kind="repair" aria-pressed="false">4 修理隊（3pt・ビルを直す）</button>
+  </div>
+</div>
+<div id="endMsg" hidden></div>
+<button id="btnBack" hidden>← メニューに戻る</button>
+<p id="flatHint" hidden></p>
+
+<div id="overlay">
+  <div class="card" id="cardMain">
+    <p class="eyebrow">VR 対 パソコン ・ 3分間の勝負</p>
+    <h1>怪獣</h1>
+    <div class="dusk" aria-hidden="true"></div>
+    <ul class="how">
+      <li><b>VR（怪獣）</b><span>夕暮れの街に立つ、高さ40mの怪獣。タッチパッドを押すと見ている方へ歩き、ビルをふみつぶす。引き金で光線。腕はコントローラーについてきて、速く振るほど強く、ビルを切りさく。3分以内に街の70%をこわせば勝ち。</span></li>
+      <li><b>パソコン（防衛隊）</b><span>上から街を見て、ポイントで戦車・ヘリ・戦闘機・修理隊を呼ぶ。怪獣の体力を0にするか、3分守りきれば勝ち。</span></li>
+      <li><b>光線の熱</b><span>撃ちつづけると熱くなり、オーバーヒートすると、しばらく撃てない。</span></li>
+    </ul>
+    <div class="buttons">
+      <button class="primary" id="btnRolePC">パソコン（防衛隊）</button>
+      <button id="btnRoleVR">VR（怪獣）</button>
+    </div>
+    <button id="btnSolo">VR でひとりで遊ぶ（CPUの防衛隊）</button>
+    <p id="note">VRが使えるか調べています…</p>
+  </div>
+
+  <div class="card" id="cardHost" hidden>
+    <p class="eyebrow">パソコン（防衛隊）</p>
+    <p>この合言葉を、VRのほうに入れてください。</p>
+    <div id="code">----</div>
+    <p id="status">つなぐ準備をしています…</p>
+    <button class="primary" id="btnStart" disabled>スタート</button>
+    <p class="small">操作：地面をクリックして呼ぶ ・ 1〜4で種類 ・ 右ドラッグかQ/Eで回す ・ ホイールで近づく ・ 終わったらEnterでもう一度</p>
+  </div>
+
+  <div class="card" id="cardJoin" hidden>
+    <p class="eyebrow">VR（怪獣）</p>
+    <p>パソコンに出ている4けたの合言葉を入れてください。</p>
+    <input id="codeInput" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="合言葉">
+    <button class="primary" id="btnConnect">つなぐ</button>
+    <p id="status2" class="small">4けた入れると、自動でつなぎます。</p>
+    <div class="keypad" id="keypad"></div>
+  </div>
+
+  <div class="card" id="cardEnter" hidden>
+    <p class="eyebrow" id="enterEyebrow">準備ができました</p>
+    <p id="enterText">VRに入って、パソコンの人のスタートを待ってください。</p>
+    <div class="buttons">
+      <button class="primary" id="btnEnterVR">VRに入る</button>
+      <button id="btnEnterFlat">画面のまま</button>
+    </div>
+    <p class="small">VR：引き金で光線（動かしながら当てると切れる）・ 腕はコントローラーについてくる。速く振るほど強い ・ タッチパッドを押している間、見ている方へ歩く<br>画面のまま：左ボタンを押している間 光線 ・ ドラッグで向き（腕もついてくる）・ 右ドラッグは見回すだけ ・ W/S で歩く</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.3.2/dist/peerjs.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ================================================================
+  // 決まりごと
+  // ================================================================
+  var HEAD_Y = 38;              // 怪獣の目の高さ（m）
+  var CELL = 24;                // 街の1区画（ビルの中心どうしの間）
+  var CITY_R = 150;             // 街の広さ（半径）
+  var MIN_SPAWN = 40;           // これより怪獣に近い所には呼べない
+  var GAME_TIME = 180;
+  var WIN_PCT = 0.7;
+  var KAIJU_HP = 120;
+  var BEAM_DPS = 7;             // 光線が1秒に与える量
+  var BEAM_RANGE = 420;
+  var ARM_LEN = 18;             // 肩から爪の先まで
+  var HEAT_UP = 22, HEAT_DOWN = 30, HEAT_LOCK_DOWN = 25;   // 熱：撃つと上がり、止めると下がる。100でオーバーヒート
+  var ARM_MIN_W = 1.5, ARM_DMG = 1.5, ARM_MAX_DMG = 15;   // 腕：この速さ（ラジアン/秒）より速く振ると当たる。威力は (速さ - 1.5) × 1.5
+  var WALK_SPEED = 7, BODY_R = 7;   // 歩く速さ（m/秒）と、ふみつぶす体の太さ
+  var START_POINTS = 6, POINT_EVERY = 3, MAX_POINTS = 20, MAX_UNITS = 20;
+  var NET_RATE = 1 / 15;
+  var PREFIX = "yu-kaiju-";
+  var UNITS = {
+    tank:   { cost: 2, hp: 3,   speed: 6,  r: 5,   range: 60, rate: 4,   dmg: 2 },
+    heli:   { cost: 3, hp: 3,   speed: 18, r: 6,   range: 36, rate: 1.5, dmg: 1 },
+    jet:    { cost: 5, hp: 1.5, speed: 80, r: 7,   dmg: 6 },
+    repair: { cost: 3, hp: 2,   speed: 8,  r: 4.5, work: 5 }
+  };
+  var KIND_LIST = ["tank", "heli", "jet", "repair"];
+  var KIND_NAMES = { tank: "戦車", heli: "ヘリ", jet: "戦闘機", repair: "修理隊" };
+
+  var canvas = document.getElementById("view");
+  function $(id) { return document.getElementById(id); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function angDiff(a, b) { var d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+  function yawOf(x, z) { return Math.atan2(-x, -z); }      // (x,z) の向きの角度（0 で -Z 向き）
+  var UP = new THREE.Vector3(0, 1, 0);
+
+  // ================================================================
+  // 街：両方の画面で同じものを作る（種つきの乱数）
+  // ================================================================
+  var seed = 20261202;
+  function srnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  var BLD = [];     // { x, z, w, d, h, max, hp, dead, tint }
+  var PARKS = [];
+  (function () {
+    for (var i = -7; i <= 7; i++) {
+      for (var j = -7; j <= 7; j++) {
+        var a = srnd(), b = srnd(), c = srnd(), e = srnd(), f = srnd();   // 使わなくても、必ず同じ回数だけ引く
+        var x = i * CELL, z = j * CELL, r = Math.sqrt(x * x + z * z);
+        if (r < 20 || r > CITY_R) continue;
+        if (a < 0.1) { PARKS.push({ x: x, z: z }); continue; }
+        var h = r < 70 ? 16 + e * e * 30 : 8 + e * e * 22;
+        var bl = { x: x, z: z, w: 9 + b * 7, d: 9 + c * 7, h: h, tint: Math.floor(f * 4), dead: false };
+        bl.max = 1.5 + h / 10; bl.hp = bl.max;
+        BLD.push(bl);
+      }
+    }
+  })();
+  function countDead() { var n = 0; for (var i = 0; i < BLD.length; i++) if (BLD[i].dead) n++; return n; }
+
+  // ================================================================
+  // 当たり判定（光線）
+  // ================================================================
+  function rayBox(o, d, mn, mx) {
+    var tmin = 0, tmax = 1e9, ax = ["x", "y", "z"];
+    for (var k = 0; k < 3; k++) {
+      var a = ax[k];
+      if (Math.abs(d[a]) < 1e-9) { if (o[a] < mn[a] || o[a] > mx[a]) return -1; }
+      else {
+        var t1 = (mn[a] - o[a]) / d[a], t2 = (mx[a] - o[a]) / d[a];
+        if (t1 > t2) { var s = t1; t1 = t2; t2 = s; }
+        if (t1 > tmin) tmin = t1; if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) return -1;
+      }
+    }
+    return tmin;
+  }
+  function raySphere(o, d, cx, cy, cz, r) {
+    var ox = cx - o.x, oy = cy - o.y, oz = cz - o.z;
+    var tca = ox * d.x + oy * d.y + oz * d.z;
+    if (tca < 0) return -1;
+    var d2 = ox * ox + oy * oy + oz * oz - tca * tca;
+    if (d2 > r * r) return -1;
+    return tca - Math.sqrt(r * r - d2);
+  }
+  // 線の先で最初に当たる物：{ t, type: "bld"|"ent"|"ground"|"none", i }
+  var _mn = { x: 0, y: 0, z: 0 }, _mx = { x: 0, y: 0, z: 0 };
+  function rayHit(o, d, maxT, ents) {
+    var best = { t: maxT, type: "none", i: -1 };
+    for (var i = 0; i < BLD.length; i++) {
+      var b = BLD[i]; if (b.dead) continue;
+      _mn.x = b.x - b.w / 2; _mn.y = 0; _mn.z = b.z - b.d / 2;
+      _mx.x = b.x + b.w / 2; _mx.y = b.h; _mx.z = b.z + b.d / 2;
+      var t = rayBox(o, d, _mn, _mx);
+      if (t >= 0 && t < best.t) { best.t = t; best.type = "bld"; best.i = i; }
+    }
+    for (var j = 0; j < ents.length; j++) {
+      var e = ents[j];
+      var t2 = raySphere(o, d, e.x, e.y, e.z, e.r);
+      if (t2 >= 0 && t2 < best.t) { best.t = t2; best.type = "ent"; best.i = j; }
+    }
+    if (d.y < -1e-6) {
+      var tg = -o.y / d.y;
+      if (tg >= 0 && tg < best.t) { best.t = tg; best.type = "ground"; best.i = -1; }
+    }
+    return best;
+  }
+
+  // ================================================================
+  // 描画の準備
+  // ================================================================
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType("local");
+  if (renderer.xr.setFoveation) renderer.xr.setFoveation(1);
+
+  var scene = new THREE.Scene();
+  var FOG_C = new THREE.Color(0x8a5068);
+  scene.background = FOG_C;
+  scene.fog = new THREE.Fog(FOG_C, 170, 620);
+
+  var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1600);
+  camera.rotation.order = "YXZ";
+  var rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+
+  var hemi = new THREE.HemisphereLight(0xffc0a0, 0x302040, 0.8); scene.add(hemi);
+  var sunLight = new THREE.DirectionalLight(0xffa060, 0.9); sunLight.position.set(-300, 110, -160); scene.add(sunLight);
+
+  function canvasTex(w, h, draw) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    return new THREE.CanvasTexture(c);
+  }
+  var glowTex = canvasTex(64, 64, function (g) {
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  var smokeTex = canvasTex(64, 64, function (g) {
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,0.8)"); gr.addColorStop(0.6, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  function makeSprite(tex, color, size, opacity, additive, noFog) {
+    var m = new THREE.SpriteMaterial({ map: tex, color: color, transparent: true, opacity: opacity, depthWrite: false,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !noFog });
+    var s = new THREE.Sprite(m); s.scale.setScalar(size); s.userData.s0 = size;
+    return s;
+  }
+
+  // ===== 空・夕日・山 =====
+  (function () {
+    var skyTex = canvasTex(8, 256, function (g) {
+      var gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, "#1a1840"); gr.addColorStop(0.25, "#4a2f6a"); gr.addColorStop(0.4, "#b4566a");
+      gr.addColorStop(0.47, "#ff9a5c"); gr.addColorStop(0.5, "#ffc27a"); gr.addColorStop(0.53, "#6a3a52"); gr.addColorStop(1, "#1a1020");
+      g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+    });
+    var sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    sky.renderOrder = -10; scene.add(sky);
+    var sun = makeSprite(glowTex, 0xffc070, 260, 0.95, true, true); sun.position.set(-720, 30, -380); scene.add(sun);
+    var sunCore = makeSprite(glowTex, 0xfff0c0, 80, 1, true, true); sunCore.position.set(-720, 30, -380); scene.add(sunCore);
+    var mMat = new THREE.MeshBasicMaterial({ color: 0x3a2240, fog: false });
+    var sd = 99;
+    function r2() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+    for (var i = 0; i < 40; i++) {
+      var a = i / 40 * Math.PI * 2 + r2() * 0.1, h = 40 + r2() * 90, rr = 120 + r2() * 120;
+      var m = new THREE.Mesh(new THREE.ConeGeometry(rr, h, 5), mMat);
+      m.position.set(Math.cos(a) * 760, h / 2 - 8, Math.sin(a) * 760); m.rotation.y = r2() * 3;
+      scene.add(m);
+    }
+  })();
+
+  // ===== 地面：道路の格子 =====
+  (function () {
+    var tex = canvasTex(128, 128, function (g) {
+      g.fillStyle = "#4a4048"; g.fillRect(0, 0, 128, 128);          // 歩道とビルの敷地
+      g.fillStyle = "#2a2430"; g.fillRect(43, 0, 42, 128); g.fillRect(0, 43, 128, 42);   // 道路（まんなかの十字）
+      g.fillStyle = "#c8a060";
+      for (var k = 0; k < 128; k += 16) { g.fillRect(63, k, 2, 8); g.fillRect(k, 63, 8, 2); }
+      g.fillStyle = "#5a5058"; g.fillRect(41, 0, 2, 43); g.fillRect(85, 0, 2, 43); g.fillRect(41, 85, 2, 43); g.fillRect(85, 85, 2, 43);
+    });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(58, 58);
+    if (renderer.capabilities.getMaxAnisotropy) tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(CELL * 58, CELL * 58), new THREE.MeshLambertMaterial({ map: tex }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    var parkMat = new THREE.MeshLambertMaterial({ color: 0x3a5a3a });
+    var treeMat = new THREE.MeshLambertMaterial({ color: 0x2a4a30 });
+    PARKS.forEach(function (p) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), parkMat); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.08, p.z); scene.add(m);
+      for (var t = 0; t < 4; t++) {
+        var tr = new THREE.Mesh(new THREE.SphereGeometry(2.2, 6, 5), treeMat);
+        tr.position.set(p.x + (t % 2 ? 4 : -4), 2.2, p.z + (t < 2 ? 4 : -4)); scene.add(tr);
+      }
+    });
+  })();
+
+  // ===== ビル =====
+  function windowTex(lit) {
+    var sd = lit ? 4242 : 4242;
+    function r2() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+    var t = canvasTex(128, 128, function (g) {
+      g.fillStyle = lit ? "#000" : "#9a98a4"; g.fillRect(0, 0, 128, 128);
+      for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {
+        var r = r2(), r3 = r2();
+        if (lit) g.fillStyle = r < 0.42 ? (r3 < 0.75 ? "#ffc060" : "#b8dcff") : "#000";
+        else g.fillStyle = "#283040";
+        g.fillRect(9 + i * 30, 9 + j * 30, 20, 20);
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  var winMap = windowTex(false), winLit = windowTex(true);
+  var TINTS = [0xc8b8b0, 0x9aa8b8, 0xb0a0b8, 0xd0c0a0];
+  var bldMats = TINTS.map(function (c) {
+    return new THREE.MeshLambertMaterial({ color: c, map: winMap, emissive: 0xffffff, emissiveMap: winLit, emissiveIntensity: 0.85 });
+  });
+  var rubbleMat = new THREE.MeshLambertMaterial({ color: 0x3b302c });
+
+  // ===== ビルを平面で切る：箱の面を平面で切りとり、切り口に新しい面をはる =====
+  // 面は外から見て反時計回り。座標はビルの足元のまんなかが原点。
+  function boxFaces(b) {
+    var hx = b.w / 2, hz = b.d / 2, h = b.h;
+    function V(x, y, z) { return new THREE.Vector3(x, y, z); }
+    return [
+      { n: V(1, 0, 0), p: [V(hx, 0, hz), V(hx, 0, -hz), V(hx, h, -hz), V(hx, h, hz)] },
+      { n: V(-1, 0, 0), p: [V(-hx, 0, -hz), V(-hx, 0, hz), V(-hx, h, hz), V(-hx, h, -hz)] },
+      { n: V(0, 0, 1), p: [V(-hx, 0, hz), V(hx, 0, hz), V(hx, h, hz), V(-hx, h, hz)] },
+      { n: V(0, 0, -1), p: [V(hx, 0, -hz), V(-hx, 0, -hz), V(-hx, h, -hz), V(hx, h, -hz)] },
+      { n: V(0, 1, 0), p: [V(-hx, h, hz), V(hx, h, hz), V(hx, h, -hz), V(-hx, h, -hz)] },
+      { n: V(0, -1, 0), p: [V(-hx, 0, -hz), V(hx, 0, -hz), V(hx, 0, hz), V(-hx, 0, hz)] }
+    ];
+  }
+  // 多角形のうち、s×(n・v − k) ≧ 0 の側だけ残す。切った所の点は cuts に入れる
+  function clipPoly(poly, n, k, s, cuts) {
+    var out = [];
+    for (var i = 0; i < poly.length; i++) {
+      var a = poly[i], c = poly[(i + 1) % poly.length];
+      var da = s * (n.dot(a) - k), dc = s * (n.dot(c) - k);
+      if (da >= 0) out.push(a);
+      if ((da >= 0) !== (dc >= 0)) {
+        var q = a.clone().lerp(c, da / (da - dc));
+        out.push(q); cuts.push(q);
+      }
+    }
+    return out;
+  }
+  // 面のリストから形を作る。窓の模様は、面の向きに合わせて貼る（切っても模様がずれない）
+  function buildGeo(b, polys) {
+    var pos = [], nor = [], uv = [], hx = b.w / 2, hz = b.d / 2, sideCount = 0, capCount = 0;
+    function uvOf(f, v) {
+      if (f.cap || Math.abs(f.n.y) > 0.5) return [0.02, 0.02];          // 屋上・底・切り口は、壁の色だけ
+      if (Math.abs(f.n.x) > 0.5) return [(v.z + hz) / 12, v.y / 14];
+      return [(v.x + hx) / 12, v.y / 14];
+    }
+    function emit(f) {
+      for (var i = 1; i < f.p.length - 1; i++) {
+        [f.p[0], f.p[i], f.p[i + 1]].forEach(function (v) {
+          pos.push(v.x, v.y, v.z); nor.push(f.n.x, f.n.y, f.n.z);
+          var t = uvOf(f, v); uv.push(t[0], t[1]);
+          if (f.cap) capCount++; else sideCount++;
+        });
+      }
+    }
+    polys.forEach(function (f) { if (!f.cap) emit(f); });
+    polys.forEach(function (f) { if (f.cap) emit(f); });
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.addGroup(0, sideCount, 0);
+    if (capCount) geo.addGroup(sideCount, capCount, 1);
+    return geo;
+  }
+  var _ta = new THREE.Vector3();
+  // 平面 n・v = k で切った、s の側のかけら。{ geo, center, lo, hi } か、何も残らなければ null
+  function cutPiece(b, n, k, s) {
+    var cuts = [], polys = [];
+    boxFaces(b).forEach(function (f) {
+      var c = clipPoly(f.p, n, k, s, cuts);
+      if (c.length >= 3) polys.push({ n: f.n, p: c, cap: false });
+    });
+    if (!polys.length) return null;
+    var uniq = [];
+    cuts.forEach(function (q) { if (!uniq.some(function (u) { return u.distanceToSquared(q) < 1e-6; })) uniq.push(q); });
+    if (uniq.length >= 3) {
+      var N = n.clone().multiplyScalar(-s);                       // 切り口の外向き
+      var c0 = new THREE.Vector3(); uniq.forEach(function (q) { c0.add(q); }); c0.multiplyScalar(1 / uniq.length);
+      var u = (Math.abs(N.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).cross(N).normalize();
+      var v = N.clone().cross(u);
+      var pts = uniq.map(function (q) { _ta.subVectors(q, c0); return { q: q, a: Math.atan2(_ta.dot(v), _ta.dot(u)) }; });
+      pts.sort(function (x, y) { return x.a - y.a; });
+      polys.push({ n: N, p: pts.map(function (o) { return o.q; }), cap: true });
+    }
+    var mn = new THREE.Vector3(1e9, 1e9, 1e9), mx = new THREE.Vector3(-1e9, -1e9, -1e9), cen = new THREE.Vector3(), cnt = 0;
+    polys.forEach(function (f) { f.p.forEach(function (q) { mn.min(q); mx.max(q); cen.add(q); cnt++; }); });
+    cen.multiplyScalar(1 / cnt);
+    var size = new THREE.Vector3().subVectors(mx, mn);
+    if (size.x * size.y * size.z < 8) return null;               // 小さすぎるかけらは作らない
+    return { geo: buildGeo(b, polys), center: cen, lo: mn, hi: mx };
+  }
+
+  var bviews = [];
+  BLD.forEach(function (b, i) {
+    var geo = buildGeo(b, boxFaces(b));
+    geo.clearGroups();
+    var mesh = new THREE.Mesh(geo, bldMats[b.tint]);
+    mesh.position.set(b.x, 0, b.z); scene.add(mesh);
+    var fire = makeSprite(glowTex, 0xff7a30, 14, 0.7, true); fire.visible = false; fire.position.set(b.x, b.h * 0.07 + 3, b.z); scene.add(fire);
+    var lamp = null;
+    if (b.h > 30) { lamp = makeSprite(glowTex, 0xff3030, 4, 0.9, true); lamp.position.set(b.x, b.h + 1, b.z); scene.add(lamp); }
+    bviews.push({ mesh: mesh, mat: bldMats[b.tint], fire: fire, lamp: lamp, state: "up", t: 0 });
+  });
+
+  // ================================================================
+  // 怪獣の体
+  // ================================================================
+  var kaiju = new THREE.Group(); scene.add(kaiju);
+  var skinMat = new THREE.MeshLambertMaterial({ color: 0x3d4a3a, emissive: 0x000000 });
+  var bellyMat = new THREE.MeshLambertMaterial({ color: 0x6a6450, emissive: 0x000000 });
+  var plateMat = new THREE.MeshLambertMaterial({ color: 0x8fa0a8, emissive: 0x000000 });
+  var clawMat = new THREE.MeshLambertMaterial({ color: 0xd8d0c0 });
+  var K = {};
+  (function () {
+    [-1, 1].forEach(function (s) {
+      var leg = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.3, 15, 8), skinMat); leg.position.set(s * 4.6, 7.5, 3); kaiju.add(leg);
+      var thigh = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), skinMat); thigh.scale.set(4, 5.5, 5); thigh.position.set(s * 4.6, 15, 3.5); kaiju.add(thigh);
+      var foot = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.6, 8.5), skinMat); foot.position.set(s * 4.6, 1.3, 0.8); kaiju.add(foot);
+      for (var c = -1; c <= 1; c++) {
+        var cl = new THREE.Mesh(new THREE.ConeGeometry(0.7, 2.2, 5), clawMat); cl.rotation.x = -Math.PI / 2; cl.position.set(s * 4.6 + c * 1.6, 0.8, -3.6); kaiju.add(cl);
+      }
+    });
+    var torso = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skinMat); torso.scale.set(7.5, 15, 6.5); torso.position.set(0, 23, 4); kaiju.add(torso);
+    var belly = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), bellyMat); belly.scale.set(5.2, 12, 2.2); belly.position.set(0, 22, -1.0); kaiju.add(belly);
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(3, 4.2, 7, 10), skinMat); neck.position.set(0, 34.5, 1.5); neck.rotation.x = -0.3; kaiju.add(neck);
+    K.neck = neck;
+    // 頭（パソコンから見たときだけ出す。VRでは自分の目の位置なので消す）
+    var head = new THREE.Group(); head.position.set(0, HEAD_Y, 0); kaiju.add(head);
+    var skull = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), skinMat); skull.scale.set(3.3, 3, 4.6); skull.position.set(0, 0.6, -1.6); head.add(skull);
+    var snout = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.4, 4.5), skinMat); snout.position.set(0, 0, -5.2); head.add(snout);
+    var jaw = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.2, 5.5), bellyMat); jaw.position.set(0, -1.6, -4.2); head.add(jaw);
+    [-1, 1].forEach(function (s) {
+      var eye = makeSprite(glowTex, 0xffd040, 2.2, 1, true); eye.position.set(s * 1.8, 1.4, -4.6); head.add(eye);
+      var tooth = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.2, 4), clawMat); tooth.rotation.x = Math.PI; tooth.position.set(s * 1.4, -1.1, -7.1); head.add(tooth);
+    });
+    K.head = head; K.jaw = jaw;
+    // 背中のとげ（熱くなると光る）
+    K.plates = [];
+    for (var p = 0; p < 8; p++) {
+      var py = 12 + p * 3.3, pz = 4 + Math.sqrt(Math.max(0, 1 - Math.pow((py - 23) / 15, 2))) * 6.5 - 0.6;
+      var pl = new THREE.Mesh(new THREE.ConeGeometry(1.8 - Math.abs(p - 4) * 0.15, 4.5, 4), plateMat);
+      pl.position.set(0, py, pz); pl.rotation.x = 0.9; kaiju.add(pl); K.plates.push(pl);
+    }
+    // しっぽ：つながった節
+    K.tail = [];
+    var parent = kaiju, pos = new THREE.Vector3(0, 13, 9);
+    for (var t = 0; t < 8; t++) {
+      var seg = new THREE.Group(); seg.position.copy(pos); seg.rotation.x = t === 0 ? 0.35 : 0.06; parent.add(seg);
+      var rr = 3.4 - t * 0.38;
+      var cyl = new THREE.Mesh(new THREE.CylinderGeometry(rr * 0.85, rr, 5.6, 8), skinMat); cyl.rotation.x = Math.PI / 2; cyl.position.z = 2.8; seg.add(cyl);
+      if (t < 6) { var tp = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.4, 2, 4), plateMat); tp.position.set(0, rr * 0.9, 2.8); tp.rotation.x = 0.9; seg.add(tp); }
+      K.tail.push(seg); parent = seg; pos = new THREE.Vector3(0, 0, 5.4);
+    }
+    // 右腕：コントローラーの向きに合わせて動く
+    var rArm = new THREE.Group(); rArm.position.set(6, HEAD_Y - 8, 0); kaiju.add(rArm);
+    function arm(g) {
+      var sh = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8), skinMat); g.add(sh);
+      var L = ARM_LEN - 2;
+      var up = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 2.0, L, 8), skinMat); up.rotation.x = Math.PI / 2; up.position.z = -L / 2; g.add(up);
+      var hand = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), skinMat); hand.position.z = -L; g.add(hand);
+      for (var c = -1; c <= 1; c++) {
+        var cl = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3, 5), clawMat); cl.rotation.x = -Math.PI / 2; cl.position.set(c * 1.1, -0.3, -L - 1.8); g.add(cl);
+      }
+    }
+    arm(rArm); K.rArm = rArm;
+    var lArm = new THREE.Group(); lArm.position.set(-6, HEAD_Y - 8, 0); lArm.rotation.x = -0.9; kaiju.add(lArm);
+    arm(lArm); K.lArm = lArm;
+  })();
+  // 肩の位置・手の先・口の位置（パソコンとVRで同じ計算をする）
+  var SHOULDER = new THREE.Vector3(6, HEAD_Y - 8, 0);
+  function kaijuGeom(hq, gq, by, px, pz, out) {
+    out.shoulder.copy(SHOULDER).applyAxisAngle(UP, by); out.shoulder.x += px; out.shoulder.z += pz;
+    out.aim.set(0, 0, -1).applyQuaternion(gq);
+    out.hand.copy(out.shoulder).addScaledVector(out.aim, ARM_LEN);
+    out.mouth.set(0, -2.2, -5).applyQuaternion(hq); out.mouth.x += px; out.mouth.y += HEAD_Y; out.mouth.z += pz;
+    return out;
+  }
+  function newGeom() { return { shoulder: new THREE.Vector3(), aim: new THREE.Vector3(), hand: new THREE.Vector3(), mouth: new THREE.Vector3() }; }
+  // 光線：手で指した所へ、口から撃つ
+  var _d2 = new THREE.Vector3();
+  function computeBeam(hq, gq, by, px, pz, ents, out) {
+    kaijuGeom(hq, gq, by, px, pz, out.g);
+    var r1 = rayHit(out.g.hand, out.g.aim, BEAM_RANGE, ents);
+    out.aimPt.copy(out.g.hand).addScaledVector(out.g.aim, r1.t);
+    _d2.copy(out.aimPt).sub(out.g.mouth);
+    var len = _d2.length(); _d2.multiplyScalar(1 / Math.max(len, 0.001));
+    out.dir.copy(_d2);
+    var r2 = rayHit(out.g.mouth, _d2, len + 2, ents);
+    out.hit = r2;
+    out.end.copy(out.g.mouth).addScaledVector(_d2, r2.t);
+    return out;
+  }
+  function newBeam() { return { g: newGeom(), aimPt: new THREE.Vector3(), dir: new THREE.Vector3(), end: new THREE.Vector3(), hit: null }; }
+
+  var _bq = new THREE.Quaternion(), _bqi = new THREE.Quaternion(), _now = 0;
+  function poseKaiju(hq, gq, by, px, pz, heat, over, dt) {
+    kaiju.rotation.y = by; kaiju.position.x = px; kaiju.position.z = pz;
+    _bq.setFromAxisAngle(UP, by); _bqi.copy(_bq).invert();
+    K.rArm.quaternion.copy(_bqi).multiply(gq);
+    K.head.quaternion.copy(_bqi).multiply(hq);
+    K.lArm.rotation.x = -0.9 + Math.sin(_now * 1.1) * 0.06;
+    for (var i = 0; i < K.tail.length; i++) K.tail[i].rotation.y = Math.sin(_now * 1.2 - i * 0.5) * 0.09;
+    var k = clamp(heat / 100, 0, 1);
+    if (over) plateMat.emissive.setRGB(0.6 + Math.random() * 0.4, 0.15, 0.1);
+    else plateMat.emissive.setRGB(0.1 * k, 0.55 * k, 0.7 * k);
+  }
+
+  // ================================================================
+  // 防衛隊の形
+  // ================================================================
+  var olive = new THREE.MeshLambertMaterial({ color: 0x5a6440 });
+  var darkM = new THREE.MeshLambertMaterial({ color: 0x252a2a });
+  var heliM = new THREE.MeshLambertMaterial({ color: 0x3e5040 });
+  var jetM = new THREE.MeshLambertMaterial({ color: 0x8a94a0 });
+  var yellowM = new THREE.MeshLambertMaterial({ color: 0xe0b030 });
+  function addBlink(g, color, y, size) { var b = makeSprite(glowTex, color, size || 4, 0.9, true); b.position.y = y; g.add(b); g.userData.blink = b; }
+  function makeTank() {
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2, 8), olive); body.position.y = 1.4; g.add(body);
+    [-1, 1].forEach(function (s) { var tr = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 8.6), darkM); tr.position.set(s * 3, 0.8, 0); g.add(tr); });
+    var tur = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.4, 3.8), olive); tur.position.set(0, 3.1, 0.5); g.add(tur);
+    var bar = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 6, 6), darkM); bar.rotation.x = Math.PI / 2 - 0.35; bar.position.set(0, 4.0, -2.8); g.add(bar);
+    g.userData.muzzle = new THREE.Vector3(0, 5.0, -5.6);
+    addBlink(g, 0x80c8ff, 6, 4);
+    return g;
+  }
+  function makeHeli() {
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), heliM); body.scale.set(2, 2, 3.6); g.add(body);
+    var boom = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 7, 6), heliM); boom.rotation.x = Math.PI / 2; boom.position.set(0, 0.5, 5.5); g.add(boom);
+    var fin = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.2, 1.4), heliM); fin.position.set(0, 1.4, 8.8); g.add(fin);
+    var rotor = new THREE.Group(); rotor.position.y = 2.3; g.add(rotor);
+    [0, 1].forEach(function (k) { var bl = new THREE.Mesh(new THREE.BoxGeometry(13, 0.12, 0.6), darkM); bl.rotation.y = k * Math.PI / 2; rotor.add(bl); });
+    g.userData.rotor = rotor;
+    var light = makeSprite(glowTex, 0xfff2d0, 9, 0.85, true); light.position.set(0, -0.8, -3.8); g.add(light);   // まぶしいライト（顔の前でじゃまをする）
+    addBlink(g, 0xff3030, 2.8, 2.5);
+    return g;
+  }
+  function makeJet() {
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.ConeGeometry(1.1, 11, 8), jetM); body.rotation.x = -Math.PI / 2; g.add(body);
+    var wingGeo = new THREE.BufferGeometry();
+    wingGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -2, -5.5, 0, 4, 5.5, 0, 4, 0, 0, -2, 5.5, 0, 4, -5.5, 0, 4], 3));
+    wingGeo.computeVertexNormals();
+    var wing = new THREE.Mesh(wingGeo, jetM); g.add(wing);
+    var fin = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 2.4), jetM); fin.position.set(0, 1.2, 4); g.add(fin);
+    var burn = makeSprite(glowTex, 0xff9040, 5, 0.9, true); burn.position.z = 6; g.add(burn);
+    addBlink(g, 0x80c8ff, 1.5, 3);
+    return g;
+  }
+  function makeRepair() {
+    var g = new THREE.Group();
+    var bed = new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 6.5), yellowM); bed.position.set(0, 1.6, 0.8); g.add(bed);
+    var cab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 2.4), yellowM); cab.position.set(0, 1.8, -3.4); g.add(cab);
+    var crane = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 7), darkM); crane.position.set(0, 4.2, 1); crane.rotation.x = 0.5; g.add(crane);
+    g.userData.crane = crane;
+    addBlink(g, 0xffa020, 4.2, 4);
+    return g;
+  }
+  var MAKERS = { tank: makeTank, heli: makeHeli, jet: makeJet, repair: makeRepair };
+
+  // ================================================================
+  // 光と煙（演出）
+  // ================================================================
+  var fx = [];
+  function addFx(o, life, opt) {
+    opt = opt || {};
+    if (fx.length > 240 && !opt.must) { if (o.material && o.material.dispose && !o.userData.shared) o.material.dispose(); return; }
+    scene.add(o);
+    fx.push({ o: o, t: 0, life: life, vel: opt.vel || null, grav: opt.grav || 0, grow: opt.grow || 0, base: o.material ? o.material.opacity : 1, spin: opt.spin || 0, onEnd: opt.onEnd || null, fade: opt.fade !== false });
+  }
+  function updateFx(dt) {
+    for (var i = fx.length - 1; i >= 0; i--) {
+      var f = fx[i], o = f.o;
+      f.t += dt;
+      if (f.vel) {
+        o.position.addScaledVector(f.vel, dt);
+        f.vel.y -= f.grav * dt;
+        if (f.grav && o.position.y < 0.4) { o.position.y = 0.4; f.vel.set(0, 0, 0); f.spin = 0; }
+      }
+      if (f.spin) { o.rotation.x += f.spin * dt; o.rotation.z += f.spin * 0.7 * dt; }
+      if (f.grow && o.isSprite) o.scale.setScalar(o.userData.s0 + f.grow * f.t);
+      if (f.fade && o.material && !o.userData.shared) o.material.opacity = f.base * Math.max(0, 1 - f.t / f.life);
+      if (f.t >= f.life) {
+        scene.remove(o);
+        if (o.material && !o.userData.shared) o.material.dispose();
+        fx.splice(i, 1);
+        if (f.onEnd) f.onEnd();
+      }
+    }
+  }
+  function clearFx() {
+    fx.forEach(function (f) { scene.remove(f.o); if (f.o.material && !f.o.userData.shared) f.o.material.dispose(); });
+    fx = [];
+  }
+  function flash(x, y, z, color, size, life) {
+    var s = makeSprite(glowTex, color, size, 1, true); s.position.set(x, y, z);
+    addFx(s, life, { grow: size * 0.8 });
+  }
+  function smoke(x, y, z, size, life, color) {
+    var s = makeSprite(smokeTex, color || 0x40353a, size, 0.6, false); s.position.set(x, y, z);
+    addFx(s, life, { vel: new THREE.Vector3(rand(-1, 1), rand(2, 5), rand(-1, 1)), grow: size * 0.8 });
+  }
+  var debrisGeo = new THREE.BoxGeometry(1, 1, 1);
+  var debrisMat = new THREE.MeshLambertMaterial({ color: 0x6a6060 });
+  function debris(x, y, z, n, spd) {
+    for (var i = 0; i < n; i++) {
+      var m = new THREE.Mesh(debrisGeo, debrisMat); m.userData.shared = true;
+      m.scale.set(rand(1, 3), rand(1, 3), rand(1, 3)); m.position.set(x + rand(-3, 3), y, z + rand(-3, 3));
+      addFx(m, rand(1.6, 2.4), { vel: new THREE.Vector3(rand(-1, 1) * spd, rand(0.5, 1.5) * spd, rand(-1, 1) * spd), grav: 30, spin: rand(2, 6), fade: false });
+    }
+  }
+  function explode(x, y, z, size) {
+    flash(x, y, z, 0xffa040, 8 * size, 0.5);
+    flash(x, y, z, 0xffffff, 3 * size, 0.18);
+    for (var i = 0; i < 3; i++) smoke(x + rand(-2, 2), y, z + rand(-2, 2), 6 * size, 2.2);
+  }
+  // 弾のすじ：a から b へ飛んで、着いたら光る
+  function tracer(a, b, color, size, life, onEnd) {
+    var s = makeSprite(glowTex, color, size, 1, true); s.position.set(a[0], a[1], a[2]);
+    var v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(1 / life);
+    addFx(s, life, { vel: v, fade: false, must: true, onEnd: onEnd });
+  }
+  // ===== ビルがくずれる・切れる・直る =====
+  var capMatBase = new THREE.MeshLambertMaterial({ color: 0xb8aca0, emissive: 0xff6a20, emissiveIntensity: 0 });
+  function removeCut(v) {
+    [v.stump, v.piece].forEach(function (m) { if (m) { scene.remove(m); m.geometry.dispose(); } });
+    if (v.capMat) v.capMat.dispose();
+    v.stump = v.piece = v.capMat = null; v.phys = null;
+    v.mesh.visible = true;
+  }
+  // 平面（世界の座標で n と、平面上の点 p）でビルを切る。上のかけらがすべり落ちる
+  function bldCut(i, nArr, pArr, hot) {
+    var v = bviews[i], b = BLD[i];
+    if (v.state === "falling" || v.state === "down" || v.state === "cut") return;
+    var n = new THREE.Vector3(nArr[0], nArr[1], nArr[2]);
+    if (n.lengthSq() < 1e-8) { bldFall(i); return; }
+    n.normalize();
+    var k = n.x * (pArr[0] - b.x) + n.y * pArr[1] + n.z * (pArr[2] - b.z);
+    // 落ちる側：切り口がななめなら上側、ほぼたてなら怪獣から遠い側
+    var away = new THREE.Vector3(b.x - kaiju.position.x, 0, b.z - kaiju.position.z);
+    if (away.lengthSq() < 1e-4) away.set(1, 0, 0);
+    away.normalize();
+    var s = Math.abs(n.y) > 0.25 ? (n.y > 0 ? 1 : -1) : ((n.x * away.x + n.z * away.z) >= 0 ? 1 : -1);
+    var top = cutPiece(b, n, k, s), stump = cutPiece(b, n, k, -s);
+    if (!top || !stump) { bldFall(i); return; }
+    if (v.state === "rising") removeCut(v);
+    v.state = "cut"; v.t = 0;
+    v.mesh.visible = false; v.mesh.scale.y = 1;
+    v.capMat = capMatBase.clone(); v.capMat.emissiveIntensity = hot ? 1.3 : 0; v.hot = !!hot;
+    v.stump = new THREE.Mesh(stump.geo, [v.mat, v.capMat]); v.stump.position.set(b.x, 0, b.z); scene.add(v.stump);
+    top.geo.translate(-top.center.x, -top.center.y, -top.center.z);
+    v.piece = new THREE.Mesh(top.geo, [v.mat, v.capMat]); v.piece.position.set(b.x + top.center.x, top.center.y, b.z + top.center.z); scene.add(v.piece);
+    // すべる向き：重さを切り口にそわせた向き ＋ 怪獣から遠ざかる向き
+    var sn = n.clone().multiplyScalar(s);
+    var slide = new THREE.Vector3(0, -1, 0).addScaledVector(sn, sn.y);
+    var vel = slide.multiplyScalar(6).addScaledVector(away, 2.5).addScaledVector(sn, 1.2);
+    var hz = new THREE.Vector3(vel.x, 0, vel.z); if (hz.lengthSq() < 1e-4) hz.copy(away); hz.normalize();
+    v.phys = { vel: vel, axis: new THREE.Vector3().crossVectors(UP, hz).normalize(), w: 0, t: 0, half: (top.hi.y - top.lo.y) / 2, landed: -1 };
+    v.fire.position.set(b.x + stump.center.x, stump.hi.y + 1, b.z + stump.center.z);
+    if (v.lamp) v.lamp.visible = false;
+    flash(pArr[0], pArr[1], pArr[2], hot ? 0xff9040 : 0xffffff, 16, 0.4);
+    playCut(hot);
+  }
+  function updateCut(v, b, dt) {
+    var p = v.phys; if (!p || !v.piece) return;
+    p.t += dt;
+    if (v.capMat && v.hot) v.capMat.emissiveIntensity = Math.max(0.15, 1.3 - p.t * 0.3);
+    if (p.landed < 0) {
+      if (p.t > 0.25) p.vel.y -= 18 * dt;               // 少しすべってから、落ちはじめる
+      v.piece.position.addScaledVector(p.vel, dt);
+      p.w = Math.min(2.2, p.w + 1.1 * dt);
+      _rq.setFromAxisAngle(p.axis, p.w * dt); v.piece.quaternion.premultiply(_rq);
+      if (v.piece.position.y < p.half * 0.6) {
+        p.landed = 0; v.piece.position.y = p.half * 0.6;
+        var q = v.piece.position;
+        for (var k = 0; k < 4; k++) smoke(q.x + rand(-6, 6), 3, q.z + rand(-6, 6), 16, 3, 0x7a6a68);
+        debris(q.x, 4, q.z, 6, 10);
+        playCrumble();
+      }
+    } else {
+      p.landed += dt;
+      if (p.landed > 4) v.piece.position.y -= dt * 2.5;   // しばらくしたら、地面にしずめて消す
+      if (p.landed > 9) { scene.remove(v.piece); v.piece.geometry.dispose(); v.piece = null; }
+    }
+    if (p.t > 0.6 && !v.fire.visible) v.fire.visible = true;
+  }
+  var _rq = new THREE.Quaternion();
+  function bldFall(i) {
+    var v = bviews[i], b = BLD[i];
+    if (v.state === "falling" || v.state === "down" || v.state === "cut") return;
+    v.state = "falling"; v.t = 0; v.mesh.material = v.mat;
+    for (var k = 0; k < 4; k++) smoke(b.x + rand(-b.w / 2, b.w / 2), rand(2, b.h * 0.5), b.z + rand(-b.d / 2, b.d / 2), 14, 3, 0x7a6a68);
+    debris(b.x, b.h * 0.6, b.z, 7, 12);
+    flash(b.x, b.h * 0.5, b.z, 0xffa040, 20, 0.6);
+    if (v.lamp) v.lamp.visible = false;
+    playCrumble(b);
+  }
+  function bldRise(i) {
+    var v = bviews[i], b = BLD[i];
+    if (v.state === "up" || v.state === "rising") return;
+    if (v.state === "cut") { removeCut(v); v.mesh.scale.y = 0.07; }
+    v.state = "rising"; v.t = 0; v.mesh.material = v.mat; v.fire.visible = false;
+    v.fire.position.set(b.x, b.h * 0.07 + 3, b.z);
+    flash(b.x, 4, b.z, 0x80e0ff, 18, 0.8);
+  }
+  function bldReset(i) {
+    var v = bviews[i], b = BLD[i];
+    removeCut(v);
+    v.state = "up"; v.t = 0; v.mesh.material = v.mat; v.mesh.scale.y = 1; v.mesh.position.x = b.x; v.fire.visible = false;
+    v.fire.position.set(b.x, b.h * 0.07 + 3, b.z);
+    if (v.lamp) v.lamp.visible = true;
+  }
+  function updateBuildings(dt) {
+    for (var i = 0; i < bviews.length; i++) {
+      var v = bviews[i], b = BLD[i];
+      if (v.state === "falling") {
+        v.t += dt; var k = Math.min(1, v.t / 1.6);
+        v.mesh.scale.y = 1 - k * k * 0.93;
+        v.mesh.position.x = b.x + (Math.random() - 0.5) * 0.9 * (1 - k);
+        if (k >= 1) { v.state = "down"; v.mesh.material = rubbleMat; v.mesh.position.x = b.x; v.fire.visible = true; }
+      } else if (v.state === "rising") {
+        v.t += dt; var k2 = Math.min(1, v.t / 2);
+        v.mesh.scale.y = 0.07 + 0.93 * k2;
+        if (k2 >= 1) { v.state = "up"; v.mesh.scale.y = 1; if (v.lamp) v.lamp.visible = true; }
+      }
+      if (v.state === "cut") updateCut(v, b, dt);
+      if ((v.state === "down" || v.state === "cut") && v.fire.visible) {
+        var fl =0.55 + Math.sin(_now * 11 + i * 1.7) * 0.15 + Math.sin(_now * 23 + i) * 0.1;
+        v.fire.material.opacity = fl; v.fire.scale.setScalar(12 + fl * 6);
+      }
+      if (v.lamp && v.lamp.visible) v.lamp.material.opacity = (Math.sin(_now * 3 + i) > 0.3) ? 0.95 : 0.1;
+    }
+  }
+
+  // ===== 光線の見た目 =====
+  var cylGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true); cylGeo.rotateX(Math.PI / 2);
+  var beamCore = new THREE.Mesh(cylGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  var beamGlow = new THREE.Mesh(cylGeo, new THREE.MeshBasicMaterial({ color: 0x40d8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  var beamHit = makeSprite(glowTex, 0x8ff0ff, 14, 1, true, true);
+  var beamMouth = makeSprite(glowTex, 0x8ff0ff, 4, 0.9, true, true);
+  [beamCore, beamGlow, beamHit, beamMouth].forEach(function (o) { o.visible = false; o.frustumCulled = false; scene.add(o); });
+  var _mid = new THREE.Vector3();
+  function drawBeam(on, a, b) {
+    beamCore.visible = beamGlow.visible = beamHit.visible = beamMouth.visible = on;
+    if (!on) return;
+    var len = a.distanceTo(b);
+    _mid.copy(a).add(b).multiplyScalar(0.5);
+    var w = 1 + Math.sin(_now * 40) * 0.12;
+    [beamCore, beamGlow].forEach(function (m, k) {
+      m.position.copy(_mid); m.lookAt(b);
+      var r = (k === 0 ? 0.35 : 1.1) * w;
+      m.scale.set(r, r, len);
+    });
+    beamHit.position.copy(b); beamHit.scale.setScalar(12 + Math.random() * 8);
+    beamMouth.position.copy(a); beamMouth.scale.setScalar(4 + Math.random() * 2);
+    if (Math.random() < 0.35) {
+      var sp = makeSprite(glowTex, Math.random() < 0.5 ? 0xffffff : 0x8ff0ff, 2.5, 1, true);
+      sp.position.copy(b);
+      addFx(sp, 0.5, { vel: new THREE.Vector3(rand(-18, 18), rand(6, 22), rand(-18, 18)), grav: 30 });
+    }
+  }
+  // VRで指している所（細い線と丸）
+  var aimGeo = new THREE.BufferGeometry(); aimGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, -1], 3));
+  var aimLine = new THREE.Line(aimGeo, new THREE.LineBasicMaterial({ color: 0xffd0a0, transparent: true, opacity: 0.35, depthWrite: false, fog: false }));
+  aimLine.frustumCulled = false; aimLine.visible = false; scene.add(aimLine);
+  var reticle = makeSprite(glowTex, 0xffe0b0, 3, 0.8, true, true); reticle.visible = false; scene.add(reticle);
+
+  // ===== VRの目の前の表示 =====
+  var hurtTex = canvasTex(128, 128, function (g) {
+    var gr = g.createRadialGradient(64, 64, 20, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,0,0,0)"); gr.addColorStop(0.6, "rgba(255,30,30,0.15)"); gr.addColorStop(1, "rgba(255,30,30,0.9)");
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+  var hurtVeil = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: hurtTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+  hurtVeil.position.z = -0.4; hurtVeil.renderOrder = 998; hurtVeil.visible = false; camera.add(hurtVeil);
+  var deathFade = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0x200408, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+  deathFade.position.z = -0.3; deathFade.renderOrder = 1001; deathFade.visible = false; camera.add(deathFade);
+  var hurtK = 0, fadeT = -1;
+
+  var infoCanvas = document.createElement("canvas"); infoCanvas.width = 512; infoCanvas.height = 256;
+  var infoTex = new THREE.CanvasTexture(infoCanvas);
+  var infoPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.65), new THREE.MeshBasicMaterial({ map: infoTex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+  infoPanel.renderOrder = 900; infoPanel.visible = false; rig.add(infoPanel);
+  var infoYaw = 0;
+  function drawInfo(time, pct, hp, heat, over, phase) {
+    var g = infoCanvas.getContext("2d");
+    g.clearRect(0, 0, 512, 256);
+    g.fillStyle = "rgba(20,10,24,0.72)"; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = "rgba(255,138,76,0.6)"; g.lineWidth = 3; g.strokeRect(2, 2, 508, 252);
+    var t = Math.max(0, Math.ceil(time)), mm = Math.floor(t / 60), ss = t % 60;
+    g.textAlign = "left"; g.fillStyle = "#fbe9dc"; g.font = "bold 40px 'Zen Kaku Gothic New', sans-serif";
+    g.fillText(phase === "play" ? "のこり " + mm + ":" + (ss < 10 ? "0" : "") + ss : (phase === "end" ? "おわり" : "待っています"), 20, 50);
+    g.textAlign = "right"; g.fillStyle = pct >= WIN_PCT ? "#8ff0a0" : "#ffb070";
+    g.fillText(Math.floor(pct * 100) + "%", 492, 50);
+    g.font = "bold 22px 'Zen Kaku Gothic New', sans-serif"; g.fillStyle = "#b49aa6"; g.fillText("こわした街 / 目標 70%", 492, 78);
+    // こわした割合
+    g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(20, 90, 472, 16);
+    g.fillStyle = "#ff8a4c"; g.fillRect(20, 90, 472 * clamp(pct, 0, 1), 16);
+    g.fillStyle = "#fff"; g.fillRect(20 + 472 * WIN_PCT - 2, 84, 4, 28);
+    // 体力
+    g.textAlign = "left"; g.font = "bold 26px 'Zen Kaku Gothic New', sans-serif"; g.fillStyle = "#fbe9dc"; g.fillText("体力", 20, 150);
+    g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(90, 130, 402, 22);
+    g.fillStyle = hp < 30 ? "#ff4e5a" : "#7ee07a"; g.fillRect(90, 130, 402 * clamp(hp / KAIJU_HP, 0, 1), 22);
+    // 熱
+    g.fillStyle = "#fbe9dc"; g.fillText("熱", 20, 200);
+    g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(90, 180, 402, 22);
+    g.fillStyle = over ? "#ff4e5a" : (heat > 70 ? "#ffb040" : "#8ff0ff"); g.fillRect(90, 180, 402 * clamp(heat / 100, 0, 1), 22);
+    if (over && Math.sin(_now * 12) > -0.3) { g.textAlign = "center"; g.fillStyle = "#ff4e5a"; g.font = "bold 30px 'Zen Kaku Gothic New', sans-serif"; g.fillText("オーバーヒート！", 291, 238); }
+    else { g.textAlign = "center"; g.fillStyle = "#b49aa6"; g.font = "20px 'Zen Kaku Gothic New', sans-serif"; g.fillText("引き金：光線 ・ パッド：歩く ・ 速く振る：切る", 256, 240); }
+    infoTex.needsUpdate = true;
+  }
+
+  // ================================================================
+  // 音
+  // ================================================================
+  var actx = null, master = null, noiseBuf = null, hum = null;
+  function startAudio() {
+    if (actx) { if (actx.state === "suspended") actx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    actx = new AC(); master = actx.createGain(); master.gain.value = 0.8; master.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function tone(freq, dur, vol, type, delay, slideTo) {
+    if (!actx) return;
+    var t0 = actx.currentTime + (delay || 0);
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function noise(dur, vol, cutoff, delay) {
+    if (!actx) return;
+    var t0 = actx.currentTime + (delay || 0);
+    var s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    var f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff || 800;
+    var g = actx.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + 0.05);
+  }
+  function beamSound(on) {
+    if (!actx) return;
+    if (on && !hum) {
+      var o = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+      o.type = "sawtooth"; o.frequency.value = 72; o2.type = "square"; o2.frequency.value = 146;
+      f.type = "lowpass"; f.frequency.value = 900; g.gain.value = 0.0001;
+      g.gain.exponentialRampToValueAtTime(0.14, actx.currentTime + 0.08);
+      o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(); o2.start();
+      hum = { o: o, o2: o2, g: g, f: f };
+      tone(1400, 0.25, 0.08, "sine", 0, 300);
+    } else if (!on && hum) {
+      var h = hum; hum = null;
+      h.g.gain.cancelScheduledValues(actx.currentTime);
+      h.g.gain.setValueAtTime(h.g.gain.value, actx.currentTime);
+      h.g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.15);
+      h.o.stop(actx.currentTime + 0.2); h.o2.stop(actx.currentTime + 0.2);
+    }
+    if (hum) hum.f.frequency.value = 700 + Math.random() * 500;
+  }
+  function playRoar() { tone(190, 0.8, 0.22, "sawtooth", 0, 55); tone(140, 0.9, 0.15, "square", 0.05, 45); noise(0.7, 0.22, 700); }
+  function playCut(hot) { noise(0.35, 0.25, hot ? 2500 : 5000); tone(hot ? 900 : 1800, 0.4, 0.1, "sawtooth", 0, 200); }
+  function playWhoosh(k) { noise(0.3, 0.06 + 0.1 * k, 700 + 900 * k); }
+  function playStep() { tone(48, 0.35, 0.25, "sine", 0, 30); noise(0.25, 0.12, 250); }
+  function playCrumble() { noise(1.5, 0.3, 320); tone(55, 1.1, 0.2, "square", 0, 25); }
+  function playBoom(s) { noise(0.8, 0.25 * (s || 1), 600); tone(70, 0.6, 0.2 * (s || 1), "sine", 0, 30); }
+  function playHurt() { tone(130, 0.25, 0.18, "square", 0, 60); noise(0.25, 0.2, 1600); }
+  function playShot() { noise(0.25, 0.08, 1500); }
+  function playWarn() { tone(880, 0.12, 0.1, "square"); tone(660, 0.14, 0.1, "square", 0.14); }
+  function playWin() { [392, 523, 659, 784].forEach(function (f, i) { tone(f, 0.45, 0.14, "triangle", i * 0.13); }); }
+  function playLose() { [392, 311, 233].forEach(function (f, i) { tone(f, 0.5, 0.14, "triangle", i * 0.2); }); }
+
+  // ================================================================
+  // ゲームの計算（パソコン側、ひとりで遊ぶとき）
+  // ================================================================
+  var sim = null;
+  var kai = { hp: KAIJU_HP, headQ: new THREE.Quaternion(), gunQ: new THREE.Quaternion(), firing: false, bodyYaw: 0, heat: 0, over: false, x: 0, z: 0, dirHist: [] };
+  var simBeam = newBeam();
+  function makeSim() {
+    return { ents: [], nextId: 1, time: GAME_TIME, phase: "lobby", winner: "", why: "", points: START_POINTS, pointT: 0, events: [], clock: 0 };
+  }
+  function startSim() {
+    BLD.forEach(function (b) { b.dead = false; b.hp = b.max; });
+    sim.phase = "play"; sim.time = GAME_TIME; sim.points = START_POINTS; sim.pointT = 0; sim.winner = ""; sim.why = "";
+    sim.ents = [];
+    kai.hp = KAIJU_HP; kai.firing = false; kai.heat = 0; kai.over = false; kai.x = 0; kai.z = 0; kai.dirHist = [];
+    directorT = 2;
+    sim.events.push({ t: "start" });
+  }
+  // もう一度：ビルも、防衛隊も、CPUの呼び出しも、時間も、全部もどす
+  function restartRound() {
+    directorT = 2;
+    startSim(); hideEnd();
+  }
+  function snapRoad(v) { return Math.round((v - CELL / 2) / CELL) * CELL + CELL / 2; }
+  function canPlace(kind, x, z) {
+    var d = Math.hypot(x - kai.x, z - kai.z);
+    if (kind === "jet") return d > 10;
+    return d >= MIN_SPAWN && Math.sqrt(x * x + z * z) <= CITY_R + 30;
+  }
+  function placeUnit(kind, x, z) {
+    if (!sim || sim.phase !== "play") return false;
+    var u = UNITS[kind];
+    if (sim.points < u.cost) return false;
+    if (!canPlace(kind, x, z)) return false;
+    if (sim.ents.filter(function (e) { return e.st === 0; }).length >= MAX_UNITS) return false;
+    var e = { id: sim.nextId++, kind: kind, x: x, y: 0, z: z, rot: 0, hp: u.hp, st: 0, t: 0, cool: rand(0.8, 1.6), down: 0 };
+    if (kind === "tank" || kind === "repair") { e.x = snapRoad(x); e.z = snapRoad(z); e.y = 0; }
+    if (kind === "heli") { e.y = 14; e.phi = yawOf(x - kai.x, z - kai.z); e.rad = 18 + (e.id % 3) * 5; e.off = ((e.id % 5) - 2) * 0.35; }
+    if (kind === "jet") {
+      // クリックした向きの、街の外から飛んでくる
+      var dx = x - kai.x, dz = z - kai.z, d = Math.sqrt(dx * dx + dz * dz) || 1, nx = dx / d, nz = dz / d;
+      e.x = kai.x + nx * 300; e.z = kai.z + nz * 300; e.y = 48;
+      var side = (e.id % 2 ? 1 : -1) * 8;
+      e.vx = -nx * u.speed + -nz * side * 0.05; e.vz = -nz * u.speed + nx * side * 0.05;
+      e.pass = 0; e.fired = false;
+    }
+    e.rot = yawOf(kai.x - e.x, kai.z - e.z);
+    sim.ents.push(e); sim.points -= u.cost;
+    return true;
+  }
+  // 道路にそって進む：となりの交差点のうち、目的地にいちばん近い所へ。着いたら true
+  function roadStep(e, gx, gz, dt, sp) {
+    if (!e.node) e.node = { x: snapRoad(e.x), z: snapRoad(e.z) };
+    var nx = e.node.x - e.x, nz = e.node.z - e.z, nd = Math.sqrt(nx * nx + nz * nz);
+    if (nd < 0.3) {
+      var best = null, bd = Math.hypot(e.node.x - gx, e.node.z - gz);
+      [[CELL, 0], [-CELL, 0], [0, CELL], [0, -CELL]].forEach(function (o) {
+        var cx = e.node.x + o[0], cz = e.node.z + o[1], cd = Math.hypot(cx - gx, cz - gz);
+        if (cd < bd - 0.1) { bd = cd; best = { x: cx, z: cz }; }
+      });
+      if (!best) return true;
+      e.node = best; nx = e.node.x - e.x; nz = e.node.z - e.z; nd = Math.sqrt(nx * nx + nz * nz);
+    }
+    var step = Math.min(nd, sp * dt);
+    e.x += nx / nd * step; e.z += nz / nd * step;
+    e.rot += angDiff(yawOf(nx, nz), e.rot) * Math.min(1, dt * 6);
+    return false;
+  }
+  function bodyPoint() {
+    var p = new THREE.Vector3(rand(-5, 5), rand(14, 34), rand(-2, 5)).applyAxisAngle(UP, kai.bodyYaw);
+    return [+(p.x + kai.x).toFixed(1), +p.y.toFixed(1), +(p.z + kai.z).toFixed(1)];
+  }
+  function hurtKaiju(d) { kai.hp -= d; sim.events.push({ t: "hurt", d: d }); }
+  function killEnt(e) {
+    if (e.st !== 0) return;
+    e.st = 1; e.down = 1.6;
+    sim.events.push({ t: "boom", p: [+e.x.toFixed(1), +(e.y + 2).toFixed(1), +e.z.toFixed(1)], s: e.kind === "tank" ? 1.3 : 1 });
+  }
+  function r3(v) { return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; }
+  // ビルにダメージ。こわれたとき、切る平面（plane: { n, p }）があれば切る。なければくずれる
+  function dmgBld(i, amt, plane, hot) {
+    var b = BLD[i]; if (b.dead) return;
+    b.hp -= amt;
+    if (b.hp <= 0) {
+      b.dead = true; b.hp = 0;
+      if (plane) sim.events.push({ t: "cut", i: i, n: plane.n, p: plane.p, hot: hot ? 1 : 0 });
+      else sim.events.push({ t: "bld", i: i });
+    }
+  }
+  // 腕が当たった（VRの側で見つけて、ここで計算する）
+  // hits.b: [ビルの番号, 威力, 平面の向き(3), 平面の点(3)]、hits.u: [部隊のid, 威力]
+  function applyArm(hits) {
+    if (!sim || sim.phase !== "play") return;
+    (hits.b || []).forEach(function (h) { if (BLD[h[0]]) dmgBld(h[0], h[1], { n: [h[2], h[3], h[4]], p: [h[5], h[6], h[7]] }, false); });
+    (hits.u || []).forEach(function (h) {
+      sim.ents.forEach(function (e) { if (e.id === h[0] && e.st === 0) { e.hp -= h[1]; if (e.hp <= 0) killEnt(e); } });
+    });
+  }
+  function rayEntsFromSim() {
+    var out = [];
+    sim.ents.forEach(function (e) { if (e.st === 0) out.push({ x: e.x, y: e.y + (e.kind === "tank" || e.kind === "repair" ? 2 : 0), z: e.z, r: UNITS[e.kind].r, ref: e }); });
+    return out;
+  }
+  function stepSim(dt) {
+    if (!sim) return;
+    sim.clock += dt;
+    if (sim.phase !== "play") return;
+    sim.time -= dt;
+    sim.pointT += dt;
+    if (sim.pointT >= POINT_EVERY) { sim.pointT -= POINT_EVERY; sim.points = Math.min(MAX_POINTS, sim.points + 1); }
+    if (role === "solo") soloDirector(dt);
+    if (role === "pc") {
+      var hy = new THREE.Euler().setFromQuaternion(kai.headQ, "YXZ").y;
+      kai.bodyYaw += angDiff(hy, kai.bodyYaw) * Math.min(1, dt * 1.5);
+    }
+    var headYaw = new THREE.Euler().setFromQuaternion(kai.headQ, "YXZ").y;
+    var kx = kai.x, kz = kai.z, i;
+    // 歩いてぶつかったビルと部隊は、ふみつぶす
+    BLD.forEach(function (b, bi) {
+      if (b.dead) return;
+      var ox = Math.max(0, Math.abs(kx - b.x) - b.w / 2), oz = Math.max(0, Math.abs(kz - b.z) - b.d / 2);
+      if (ox * ox + oz * oz < BODY_R * BODY_R) dmgBld(bi, 99, null);
+    });
+    sim.ents.forEach(function (e) { if (e.st === 0 && e.y < 10 && Math.hypot(e.x - kx, e.z - kz) < BODY_R + 2) killEnt(e); });
+    for (i = 0; i < sim.ents.length; i++) {
+      var e = sim.ents[i], u = UNITS[e.kind];
+      e.t += dt;
+      if (e.st === 1) {
+        e.down -= dt;
+        if (e.kind === "heli") { e.y = Math.max(0, e.y - 20 * dt); e.rot += dt * 5; }
+        if (e.kind === "jet") { e.x += e.vx * dt * 0.6; e.z += e.vz * dt * 0.6; e.y = Math.max(0, e.y - 30 * dt); }
+        if (e.down <= 0) e.gone = true;
+        continue;
+      }
+      var dist = Math.hypot(e.x - kx, e.z - kz);
+      if (e.kind === "tank") {
+        if (dist > u.range) roadStep(e, kx, kz, dt, u.speed);
+        else {
+          e.rot += angDiff(yawOf(kx - e.x, kz - e.z), e.rot) * Math.min(1, dt * 3);
+          e.cool -= dt;
+          if (e.cool <= 0) {
+            e.cool = u.rate * rand(0.85, 1.15);
+            hurtKaiju(u.dmg);
+            sim.events.push({ t: "fire", k: "shell", a: [+e.x.toFixed(1), 5, +e.z.toFixed(1)], b: bodyPoint() });
+          }
+        }
+      } else if (e.kind === "repair") {
+        if (e.target === undefined || e.target < 0 || !BLD[e.target].dead) {
+          e.target = -1; e.work = 0; e.goal = null; e.node = null;
+          var bd = 1e9;
+          BLD.forEach(function (b, bi) {
+            if (!b.dead) return;
+            var taken = sim.ents.some(function (o) { return o !== e && o.kind === "repair" && o.st === 0 && o.target === bi; });
+            if (taken) return;
+            var dd = Math.hypot(b.x - e.x, b.z - e.z);
+            if (dd < bd) { bd = dd; e.target = bi; }
+          });
+          if (e.target >= 0) {
+            var tb = BLD[e.target];
+            e.goal = { x: tb.x + (e.x > tb.x ? 12 : -12), z: tb.z + (e.z > tb.z ? 12 : -12) };
+          }
+        }
+        if (e.goal) {
+          var arrived = roadStep(e, e.goal.x, e.goal.z, dt, u.speed) || Math.hypot(e.goal.x - e.x, e.goal.z - e.z) < 1;
+          if (arrived) {
+            e.work += dt;
+            if (e.work >= u.work) {
+              var fb = BLD[e.target]; fb.dead = false; fb.hp = fb.max;
+              sim.events.push({ t: "fix", i: e.target });
+              e.target = -1;
+            }
+          }
+        }
+      } else if (e.kind === "heli") {
+        // 顔の前あたりをねらって飛び回る
+        var want = headYaw + e.off + Math.sin(e.t * 0.5 + e.id) * 0.4;
+        var tx = kx - Math.sin(e.phi) * e.rad, tz = kz - Math.cos(e.phi) * e.rad, ty = HEAD_Y - 3 + Math.sin(e.t * 0.9 + e.id) * 4;
+        if (dist > e.rad + 12) {
+          var hx = kx - e.x, hz = kz - e.z, hd = Math.sqrt(hx * hx + hz * hz) || 1;
+          e.x += hx / hd * u.speed * dt; e.z += hz / hd * u.speed * dt;
+          e.phi = yawOf(e.x - kx, e.z - kz);
+        } else {
+          e.phi += clamp(angDiff(want, e.phi), -0.7 * dt, 0.7 * dt);
+          if (e.dodge > 0) { e.phi += 1.6 * dt * (e.id % 2 ? 1 : -1); e.dodge -= dt; }
+          e.x += (tx - e.x) * Math.min(1, dt * 1.5); e.z += (tz - e.z) * Math.min(1, dt * 1.5);
+        }
+        e.y += (ty - e.y) * Math.min(1, dt * 0.8);
+        e.rot += angDiff(yawOf(kx - e.x, kz - e.z), e.rot) * Math.min(1, dt * 3);
+        e.cool -= dt;
+        if (dist < u.range && e.cool <= 0) {
+          e.cool = u.rate * rand(0.8, 1.2);
+          hurtKaiju(u.dmg);
+          sim.events.push({ t: "fire", k: "gun", a: [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], b: bodyPoint() });
+        }
+      } else if (e.kind === "jet") {
+        e.x += e.vx * dt; e.z += e.vz * dt;
+        e.rot = yawOf(e.vx, e.vz);
+        var approaching = (e.x - kx) * e.vx + (e.z - kz) * e.vz < 0;
+        if (!e.fired && approaching && dist < 110) {
+          e.fired = true;
+          hurtKaiju(u.dmg);
+          var a = [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)];
+          sim.events.push({ t: "fire", k: "missile", a: a, b: bodyPoint() });
+          sim.events.push({ t: "fire", k: "missile", a: a, b: bodyPoint() });
+        }
+        if (!approaching && dist > 320) {
+          e.pass++;
+          if (e.pass >= 2) e.gone = true;
+          else { e.vx = -e.vx; e.vz = -e.vz; e.fired = false; var rr = rand(-0.3, 0.3), c = Math.cos(rr), s = Math.sin(rr), vx = e.vx; e.vx = vx * c - e.vz * s; e.vz = vx * s + e.vz * c; }
+        }
+      }
+    }
+    // 光線
+    if (kai.firing) {
+      var ents = rayEntsFromSim();
+      computeBeam(kai.headQ, kai.gunQ, kai.bodyYaw, kx, kz, ents, simBeam);
+      var h = simBeam.hit, amt = BEAM_DPS * dt;
+      // 光線を動かしながら当てると、動かした向きにビルが切れる（止めたまま当てると、とけてくずれる）
+      kai.dirHist.push(simBeam.dir.clone());
+      if (kai.dirHist.length > 8) kai.dirHist.shift();
+      var plane = null;
+      if (kai.dirHist.length >= 2) {
+        var cn = new THREE.Vector3().crossVectors(kai.dirHist[0], simBeam.dir);
+        if (cn.length() > 0.01) plane = { n: r3(cn.normalize()), p: r3(simBeam.g.mouth) };
+      }
+      if (h.type === "bld") dmgBld(h.i, amt, plane, true);
+      else if (h.type === "ent") { var te = ents[h.i].ref; te.hp -= amt; te.dodge = 0.6; if (te.hp <= 0) killEnt(te); }
+      else if (h.type === "ground") {
+        ents.forEach(function (o) {
+          if (Math.hypot(o.x - simBeam.end.x, o.z - simBeam.end.z) < 10 && o.y < 8) { o.ref.hp -= amt; if (o.ref.hp <= 0) killEnt(o.ref); }
+        });
+      }
+    } else kai.dirHist = [];
+    sim.ents = sim.ents.filter(function (e) { return !e.gone; });
+    var pct = countDead() / BLD.length;
+    if (pct >= WIN_PCT) endSim("vr", "city");
+    else if (kai.hp <= 0) endSim("pc", "hp");
+    else if (sim.time <= 0) endSim("pc", "time");
+  }
+  function endSim(who, why) {
+    if (sim.phase !== "play") return;
+    sim.phase = "end"; sim.winner = who; sim.why = why;
+    kai.firing = false;
+    sim.events.push({ t: "end", w: who, why: why, pct: countDead() / BLD.length });
+  }
+  // ひとりで遊ぶ：CPUが防衛隊を呼ぶ
+  var directorT = 2;
+  function soloDirector(dt) {
+    directorT -= dt;
+    if (directorT > 0) return;
+    var prog = 1 - sim.time / GAME_TIME;
+    directorT = rand(3.4, 5.4) * (1 - prog * 0.4);
+    var r = Math.random();
+    var kind = r < 0.36 ? "tank" : (r < 0.64 ? "heli" : (r < 0.8 ? "jet" : "repair"));
+    if (kind === "repair" && countDead() < 3) kind = "tank";
+    var a = rand(0, Math.PI * 2), d = rand(70, 140);
+    sim.points = 99;
+    placeUnit(kind, Math.cos(a) * d, Math.sin(a) * d);
+  }
+
+  // ================================================================
+  // 通信
+  // ================================================================
+  var role = "";          // "pc" / "vr" / "solo"
+  var peer = null, conn = null, netT = 0;
+  var remote = { e: [], time: GAME_TIME, phase: "lobby", hp: KAIJU_HP, pct: 0 };
+  function serEnts() {
+    return sim.ents.map(function (e) { return [e.id, KIND_LIST.indexOf(e.kind), +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.rot.toFixed(2), e.st]; });
+  }
+  function sendState() {
+    if (!conn || !conn.open) return;
+    conn.send({ t: "s", e: serEnts(), tm: +sim.time.toFixed(2), ph: sim.phase, hp: +kai.hp.toFixed(1), pct: +(countDead() / BLD.length).toFixed(3), ev: sim.events });
+  }
+  function hostSetup() {
+    var code = String(Math.floor(1000 + Math.random() * 9000));
+    $("code").textContent = code;
+    peer = new Peer(PREFIX + code, { debug: 1 });
+    peer.on("open", function () { $("status").textContent = "VRの人を待っています（合言葉 " + code + "）"; });
+    peer.on("connection", function (c) {
+      conn = c;
+      c.on("open", function () { $("status").textContent = "VRの人とつながりました！ スタートを押してください"; $("status").className = ""; $("btnStart").disabled = false; });
+      c.on("data", function (d) {
+        if (!d || !d.t) return;
+        if (d.t === "h") {
+          kai.headQ.set(d.q[0], d.q[1], d.q[2], d.q[3]); kai.gunQ.set(d.g[0], d.g[1], d.g[2], d.g[3]);
+          kai.firing = !!d.f && sim && sim.phase === "play"; kai.heat = d.ht || 0; kai.over = !!d.o;
+          if (d.p && sim && sim.phase === "play") { kai.x = d.p[0]; kai.z = d.p[1]; }
+        } else if (d.t === "arm") applyArm(d);
+        else if (d.t === "restart" && sim && sim.phase === "end") restartRound();
+      });
+      c.on("close", function () { $("status").textContent = "VRの人との接続が切れました"; $("status").className = "bad"; kai.firing = false; });
+    });
+    peer.on("error", function (e) { $("status").textContent = netErr(e); $("status").className = "bad"; });
+  }
+  function joinSetup(code) {
+    $("status2").textContent = "つないでいます…";
+    peer = new Peer(undefined, { debug: 1 });
+    peer.on("open", function () {
+      conn = peer.connect(PREFIX + code, { reliable: true });
+      conn.on("open", function () {
+        $("cardJoin").hidden = true; $("cardEnter").hidden = false;
+        $("enterEyebrow").textContent = "つながりました";
+        $("enterText").textContent = "VRに入って、パソコンの人のスタートを待ってください。";
+      });
+      conn.on("data", function (d) {
+        if (!d || d.t !== "s") return;
+        remote.e = d.e; remote.time = d.tm; remote.phase = d.ph; remote.hp = d.hp; remote.pct = d.pct;
+        (d.ev || []).forEach(handleEvent);
+      });
+      conn.on("close", function () { showEnd("接続が切れました", "#ff4e5a"); });
+      setTimeout(function () { if (!conn || !conn.open) $("status2").textContent = "15秒たってもつながりません。合言葉とネットワークを確かめてください"; }, 15000);
+    });
+    peer.on("error", function (e) { $("status2").textContent = netErr(e); });
+  }
+  function netErr(e) {
+    var t = e && e.type;
+    if (t === "peer-unavailable") return "その合言葉のパソコンが見つかりません";
+    if (t === "unavailable-id") return "合言葉が重なりました。読みこみ直してください";
+    if (t === "network" || t === "server-error" || t === "socket-error") return "つなぐ手伝いのサーバーに届きません";
+    if (t === "browser-incompatible") return "このブラウザは、つなぐ仕組みに対応していません";
+    return "エラー：" + (t || e);
+  }
+
+  // 受けとった出来事（どちらの画面でも同じ処理）
+  var kaijuFallT = -1, kaijuHitK = 0;
+  function isVrSide() { return role === "vr" || role === "solo"; }
+  function handleEvent(ev) {
+    var vrSide = isVrSide();
+    if (ev.t === "start") {
+      // こわれたビルは、VRの側でも必ずもどす
+      BLD.forEach(function (b, i) { b.dead = false; b.hp = b.max; bldReset(i); });
+      clearFx(); hideEnd();
+      heat = 0; overheated = false; holdOk = false; restartHold = 0; hitCd = {}; walkX = 0; walkZ = 0;
+      fadeT = -1; deathFade.material.opacity = 0; deathFade.visible = false; hurtK = 0;
+      kaijuFallT = -1; kaiju.rotation.x = 0; kaiju.position.y = 0;
+    } else if (ev.t === "bld") {
+      BLD[ev.i].dead = true; bldFall(ev.i);
+    } else if (ev.t === "fix") {
+      BLD[ev.i].dead = false; BLD[ev.i].hp = BLD[ev.i].max; bldRise(ev.i);
+    } else if (ev.t === "boom") {
+      explode(ev.p[0], ev.p[1], ev.p[2], ev.s || 1); debris(ev.p[0], ev.p[1], ev.p[2], 3, 8); playBoom(ev.s);
+    } else if (ev.t === "fire") {
+      var col = ev.k === "missile" ? 0xffd070 : (ev.k === "gun" ? 0xfff0a0 : 0xffa040);
+      var life = ev.k === "missile" ? 0.7 : (ev.k === "gun" ? 0.25 : 0.4);
+      flash(ev.a[0], ev.a[1], ev.a[2], 0xffc060, ev.k === "gun" ? 3 : 6, 0.15);
+      var b = ev.b;
+      tracer(ev.a, b, col, ev.k === "missile" ? 3 : 1.8, life, function () { flash(b[0], b[1], b[2], 0xff8030, ev.k === "missile" ? 14 : 6, 0.35); });
+      if (ev.k === "gun") { tracer(ev.a, [b[0] + rand(-2, 2), b[1] + rand(-2, 2), b[2]], col, 1.4, life + 0.08); }
+      if (vrSide || ev.k !== "gun") playShot();
+    } else if (ev.t === "hurt") {
+      if (vrSide) { hurtK = Math.min(1, hurtK + 0.35 + ev.d * 0.08); playHurt(); }
+      else kaijuHitK = 1;
+    } else if (ev.t === "cut") {
+      BLD[ev.i].dead = true; bldCut(ev.i, ev.n, ev.p, ev.hot);
+    } else if (ev.t === "end") {
+      var won = (ev.w === "vr") === vrSide;
+      var sub;
+      var pctTxt = Math.floor((ev.pct || 0) * 100) + "%";
+      if (ev.w === "vr") sub = "街の " + pctTxt + " をこわした";
+      else if (ev.why === "hp") sub = "怪獣の体力がなくなった（" + pctTxt + "）";
+      else sub = "時間切れ（こわしたのは " + pctTxt + "）";
+      if (vrSide) sub += "\n" + (role === "solo" ? "引き金を長押しで、もう一度" : "もう一度はパソコンから（Enterキー）\n引き金の長押しでも始められます");
+      else sub += " ・ Enter でもう一度";
+      if (vrSide && ev.w === "pc") { fadeT = 0; deathFade.visible = true; }
+      if (!vrSide && ev.w === "pc" && ev.why === "hp") kaijuFallT = 0;
+      if (ev.w === "vr") playRoar();
+      showEnd(won ? "勝ち！" : "負け…", won ? "#ffb070" : "#ff4e5a", sub, vrSide && ev.w === "pc");
+      if (won) playWin(); else playLose();
+    }
+  }
+
+  // ================================================================
+  // 防衛隊を画面に出す
+  // ================================================================
+  var views = {};
+  function syncViews(list, dt, interp) {
+    var alive = {};
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var id = e[0], kind = KIND_LIST[e[1]], x = e[2], y = e[3], z = e[4], rot = e[5], st = e[6];
+      alive[id] = true;
+      var v = views[id];
+      if (!v) {
+        v = views[id] = { obj: MAKERS[kind](), kind: kind, x: x, y: y, z: z, rot: rot, t: Math.random() * 10, smokeT: 0 };
+        scene.add(v.obj);
+      }
+      if (Math.abs(x - v.x) + Math.abs(z - v.z) > 60) { v.x = x; v.y = y; v.z = z; }
+      var k = interp ? Math.min(1, dt * 10) : 1;
+      v.x += (x - v.x) * k; v.y += (y - v.y) * k; v.z += (z - v.z) * k;
+      v.rot += angDiff(rot, v.rot) * k;
+      v.st = st; v.t += dt;
+      var o = v.obj;
+      o.position.set(v.x, v.y, v.z); o.rotation.y = v.rot;
+      var bl = o.userData.blink;
+      if (bl) bl.material.opacity = st === 0 ? (Math.sin(v.t * 6) > 0 ? 0.95 : 0.25) : 0;
+      if (kind === "heli") { o.userData.rotor.rotation.y += dt * (st === 0 ? 30 : 8); o.rotation.z = st === 0 ? Math.sin(v.t * 1.3) * 0.08 : o.rotation.z + dt * 2; }
+      if (kind === "repair") o.userData.crane.rotation.x = 0.5 + Math.sin(v.t * 2) * 0.25;
+      if (kind === "jet" && st === 1) o.rotation.z += dt * 6;
+      if (st === 1) {
+        if (kind !== "heli" && kind !== "jet") o.rotation.z = 0.25;
+        v.smokeT -= dt;
+        if (v.smokeT <= 0) { v.smokeT = 0.15; smoke(v.x, v.y + 2, v.z, 5, 1.6, 0x302828); if (Math.random() < 0.4) flash(v.x, v.y + 2, v.z, 0xff7a30, 5, 0.25); }
+      }
+    }
+    for (var id2 in views) if (!alive[id2]) { scene.remove(views[id2].obj); delete views[id2]; }
+  }
+  function rayEntsFromViews() {
+    var out = [];
+    for (var id in views) {
+      var v = views[id];
+      if (v.st !== 0) continue;
+      out.push({ x: v.x, y: v.y + (v.kind === "tank" || v.kind === "repair" ? 2 : 0), z: v.z, r: UNITS[v.kind].r });
+    }
+    return out;
+  }
+
+  // ================================================================
+  // VR側の操作
+  // ================================================================
+  var headQ = new THREE.Quaternion(), gunQ = new THREE.Quaternion(), prevGunQ = new THREE.Quaternion();
+  var activeCtrl = null, xrTrigger = false, mouseFire = false, flatYaw = 0, flatPitch = -0.25;
+  var heat = 0, overheated = false, bodyYaw = 0, walkX = 0, walkZ = 0, padHeld = false, stepT = 0;
+  var holdOk = false, restartHold = 0, endedNow = false, lastFireSent = false;
+  var vrBeam = newBeam();
+  for (var ci = 0; ci < 2; ci++) {
+    (function (ctrl) {
+      ctrl.addEventListener("connected", function () { activeCtrl = ctrl; });
+      ctrl.addEventListener("selectstart", function () { activeCtrl = ctrl; startAudio(); xrTrigger = true; holdOk = endedNow; });
+      ctrl.addEventListener("selectend", function () { xrTrigger = false; });
+      rig.add(ctrl);
+    })(renderer.xr.getController(ci));
+  }
+  function playingNow() { return role === "solo" ? (sim && sim.phase === "play") : remote.phase === "play"; }
+  // 腕：コントローラーの向きにそのままついてくる。腕が通った所にあるビル・部隊に当たる。
+  // 威力は振る速さで決まる。ビルは、腕が通った面（肩と、前と今の腕の向きでできる平面）で切れる。
+  // 当たりはVRの側で見つけて、計算する側へ送る。
+  var hitCd = {}, prevAim = new THREE.Vector3(), hasPrevAim = false, whooshCd = 0;
+  var _sp = new THREE.Vector3(), _sd = new THREE.Vector3(), _tv = new THREE.Vector3();
+  function armSweep(S, d0, d1, dt) {
+    var ang = d0.angleTo(d1), w = ang / Math.max(dt, 0.001);
+    if (w > 3 && whooshCd <= 0 && playingNow()) { whooshCd = 0.35; playWhoosh(clamp((w - 3) / 6, 0, 1)); }
+    if (w < ARM_MIN_W || !playingNow()) return;
+    var n = new THREE.Vector3().crossVectors(d0, d1);
+    if (n.lengthSq() < 1e-10) return;
+    n.normalize();
+    var dmg = +Math.min(ARM_MAX_DMG, (w - ARM_MIN_W) * ARM_DMG).toFixed(2);
+    var plane = r3(n).concat(r3(S));
+    var hb = [], hu = [], seenB = {}, seenU = {}, hitPt = null;
+    var steps = Math.max(1, Math.ceil(ang / 0.06));
+    for (var s = 0; s <= steps; s++) {
+      _sd.copy(d0).lerp(d1, s / steps).normalize();
+      for (var f = 0.35; f <= 1.001; f += 0.13) {
+        _sp.copy(S).addScaledVector(_sd, (ARM_LEN + 1.5) * f);
+        for (var i = 0; i < BLD.length; i++) {
+          var b = BLD[i];
+          if (b.dead || seenB[i] || hitCd["b" + i] > 0) continue;
+          if (_sp.y < b.h + 1 && Math.abs(_sp.x - b.x) < b.w / 2 + 1.2 && Math.abs(_sp.z - b.z) < b.d / 2 + 1.2) {
+            seenB[i] = 1; hb.push([i, dmg].concat(plane)); if (!hitPt) hitPt = _sp.clone();
+          }
+        }
+        for (var id in views) {
+          var v = views[id];
+          if (v.st !== 0 || seenU[id] || hitCd["u" + id] > 0) continue;
+          if (_sp.distanceTo(_tv.set(v.x, v.y + 1, v.z)) < UNITS[v.kind].r + 2) { seenU[id] = 1; hu.push([+id, dmg]); if (!hitPt) hitPt = _sp.clone(); }
+        }
+      }
+    }
+    if (!hb.length && !hu.length) return;
+    hb.forEach(function (h) { hitCd["b" + h[0]] = 0.3; });
+    hu.forEach(function (h) { hitCd["u" + h[0]] = 0.3; });
+    flash(hitPt.x, hitPt.y, hitPt.z, 0xffe0b0, 6 + dmg, 0.25);
+    tone(70 + dmg * 6, 0.25, 0.12 + dmg * 0.01, "square", 0, 40);
+    var msg = { t: "arm", b: hb, u: hu };
+    if (role === "solo") applyArm(msg);
+    else if (conn && conn.open) conn.send(msg);
+  }
+  // タッチパッド（引き金以外のボタン）を押している間、歩く
+  function pollVrButtons() {
+    padHeld = false;
+    var session = renderer.xr.getSession();
+    if (!session) return;
+    for (var i = 0; i < session.inputSources.length; i++) {
+      var gp = session.inputSources[i].gamepad;
+      if (!gp) continue;
+      for (var b = 1; b < gp.buttons.length; b++) if (gp.buttons[b] && gp.buttons[b].pressed) padHeld = true;
+    }
+  }
+
+  // 画面のまま（VR側をパソコンで試すとき）
+  var dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  canvas.addEventListener("pointerdown", function (e) {
+    startAudio();
+    if (role === "pc") { pcPointerDown(e); return; }
+    if (renderer.xr.isPresenting || !isVrSide()) return;
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (e.button === 0) { mouseFire = true; holdOk = endedNow; }
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (role === "pc") { pcPointerMove(e); return; }
+    if (!dragging) return;
+    flatYaw -= (e.clientX - lastX) * 0.004; flatPitch -= (e.clientY - lastY) * 0.004;
+    flatPitch = clamp(flatPitch, -1.35, 0.6);
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener("pointerup", function (e) {
+    if (role === "pc") { pcPointerUp(e); return; }
+    mouseFire = false; dragging = false;
+  });
+
+  // ================================================================
+  // パソコン側の操作
+  // ================================================================
+  var keys = {}, pcAng = 0.5, pcDist = 260, selKind = "tank", pcDrag = false, pcLastX = 0;
+  var mouseNdc = new THREE.Vector2(), mouseIn = false, groundPt = new THREE.Vector3(), groundOk = false;
+  var raycaster = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  window.addEventListener("keydown", function (e) {
+    keys[e.code] = true;
+    if (role !== "pc") return;
+    if (e.code === "Digit1") selectKind("tank");
+    if (e.code === "Digit2") selectKind("heli");
+    if (e.code === "Digit3") selectKind("jet");
+    if (e.code === "Digit4") selectKind("repair");
+    if (e.code === "Enter" && sim && sim.phase === "end") restartRound();
+  });
+  window.addEventListener("keyup", function (e) { keys[e.code] = false; });
+  function selectKind(k) {
+    selKind = k;
+    Array.prototype.forEach.call(document.querySelectorAll(".unit[data-kind]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-kind") === k ? "true" : "false"); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".unit[data-kind]"), function (b) {
+    b.addEventListener("click", function () { selectKind(b.getAttribute("data-kind")); });
+  });
+  function updateGroundPt(e) {
+    mouseNdc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(mouseNdc, camera);
+    groundOk = !!raycaster.ray.intersectPlane(groundPlane, groundPt);
+    mouseIn = true;
+  }
+  function pcPointerDown(e) {
+    if (e.button === 2) { pcDrag = true; pcLastX = e.clientX; return; }
+    if (e.button !== 0) return;
+    updateGroundPt(e);
+    if (groundOk && placeUnit(selKind, groundPt.x, groundPt.z)) { tone(660, 0.12, 0.08, "triangle"); flash(groundPt.x, 3, groundPt.z, 0x80c8ff, 16, 0.4); }
+    else tone(200, 0.15, 0.08, "square");
+  }
+  function pcPointerMove(e) {
+    updateGroundPt(e);
+    if (pcDrag) { pcAng -= (e.clientX - pcLastX) * 0.006; pcLastX = e.clientX; }
+  }
+  function pcPointerUp() { pcDrag = false; }
+  canvas.addEventListener("wheel", function (e) {
+    if (role !== "pc") return;
+    e.preventDefault();
+    pcDist = clamp(pcDist * (e.deltaY > 0 ? 1.1 : 0.9), 110, 360);
+  }, { passive: false });
+  // 呼べない範囲の輪と、マウスの所の輪（パソコンだけに出す）
+  var noRing = new THREE.Mesh(new THREE.RingGeometry(MIN_SPAWN - 1.5, MIN_SPAWN, 64), new THREE.MeshBasicMaterial({ color: 0xff4e5a, transparent: true, opacity: 0.5, depthWrite: false }));
+  noRing.rotation.x = -Math.PI / 2; noRing.position.y = 0.3; noRing.visible = false; scene.add(noRing);
+  var cursorRing = new THREE.Mesh(new THREE.RingGeometry(5, 7, 32), new THREE.MeshBasicMaterial({ color: 0x80ff90, transparent: true, opacity: 0.8, depthWrite: false }));
+  cursorRing.rotation.x = -Math.PI / 2; cursorRing.position.y = 0.4; cursorRing.visible = false; scene.add(cursorRing);
+
+  // ================================================================
+  // 終わりの表示
+  // ================================================================
+  function showEnd(text, color, sub, dark) {
+    var el = $("endMsg");
+    el.innerHTML = ""; var a = document.createElement("div"); a.textContent = text; el.appendChild(a);
+    if (sub) { var b = document.createElement("div"); b.style.fontSize = "1.1rem"; b.style.fontFamily = "var(--font-body)"; b.style.whiteSpace = "pre-line"; b.style.color = "#fbe9dc"; b.textContent = sub; el.appendChild(b); }
+    el.style.color = color; el.hidden = false;
+    endText.text = text; endText.sub = sub || ""; endText.color = color; endText.dark = !!dark;
+    drawEndTex(true);
+  }
+  function hideEnd() { $("endMsg").hidden = true; endMesh.visible = false; endText.text = ""; }
+  var END_H = 400;
+  var endCanvas = document.createElement("canvas"); endCanvas.width = 1024; endCanvas.height = END_H;
+  var endTex = new THREE.CanvasTexture(endCanvas);
+  var endMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4 * END_H / 1024), new THREE.MeshBasicMaterial({ map: endTex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+  endMesh.renderOrder = 1002; endMesh.visible = false; scene.add(endMesh);   // 暗くする幕（1001）より手前に出す
+  var endText = { text: "", sub: "", color: "#fff", dark: false };
+  // 文字の形を先に読みこむ（読みこむ前に描くと、ちがう形の字になるため）
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load("116px 'Dela Gothic One'", "勝ち！負け…接続が切れました"),
+      document.fonts.load("bold 40px 'Zen Kaku Gothic New'", "のこり待っていますおわりこわした街目標体力熱オーバーヒート引き金光線パッド歩く速く振る切る0123456789%:"),
+      document.fonts.load("20px 'Zen Kaku Gothic New'", "引き金光線・パッド歩く速く振る切る")
+    ]).then(function () { if (endText.text) drawEndTex(false); infoDirty = true; }).catch(function () {});
+  }
+  var lastBar = -1, infoDirty = true;
+  function drawEndTex(place) {
+    var g = endCanvas.getContext("2d"); g.clearRect(0, 0, 1024, END_H); g.textAlign = "center";
+    if (endText.dark) {
+      var gr = g.createRadialGradient(512, 200, 30, 512, 200, 520);
+      gr.addColorStop(0, "rgba(60,0,0,0.7)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 1024, END_H);
+    }
+    g.font = "116px 'Dela Gothic One', sans-serif"; g.lineWidth = 12; g.strokeStyle = "rgba(0,0,0,0.8)"; g.strokeText(endText.text, 512, 140);
+    g.fillStyle = endText.color; g.fillText(endText.text, 512, 140);
+    var lines = endText.sub ? endText.sub.split("\n") : [];
+    lines.forEach(function (ln, i) {
+      var fs = 44; g.font = "bold " + fs + "px 'Zen Kaku Gothic New', sans-serif";
+      while (g.measureText(ln).width > 980 && fs > 26) { fs -= 2; g.font = "bold " + fs + "px 'Zen Kaku Gothic New', sans-serif"; }
+      g.lineWidth = 8; g.strokeStyle = "rgba(0,0,0,0.8)"; g.strokeText(ln, 512, 222 + i * 54);
+      g.fillStyle = i === 0 ? "#fbe9dc" : "#e0c0a8"; g.fillText(ln, 512, 222 + i * 54);
+    });
+    endTex.needsUpdate = true;
+    if (isVrSide()) {
+      if (place) {
+        lastBar = -1;
+        var dir = new THREE.Vector3(0, 0, -1).applyQuaternion(headQ); dir.y = 0; if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1); dir.normalize();
+        var rx = rig.position.x, rz = rig.position.z;
+        endMesh.position.set(rx + dir.x * 3, HEAD_Y + 0.2, rz + dir.z * 3); endMesh.lookAt(rx, HEAD_Y + 0.2, rz);
+      }
+      endMesh.visible = true;
+    }
+  }
+  // 長押しの進み具合を、終わりの文字の下に出す
+  function drawRestartBar(k) {
+    var q = Math.round(k * 20);
+    if (q === lastBar) return; lastBar = q;
+    drawEndTex(false);
+    var g = endCanvas.getContext("2d");
+    g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(312, END_H - 24, 400, 12);
+    g.fillStyle = "#ff8a4c"; g.fillRect(312, END_H - 24, 400 * k, 12);
+    endTex.needsUpdate = true;
+    if (!renderer.xr.isPresenting) { $("flatHint").hidden = false; $("flatHint").textContent = k > 0 ? "そのまま押しつづけて… " + Math.round(k * 100) + "%" : "左ボタンを長押しでもう一度"; }
+  }
+
+  // ================================================================
+  // 1コマごとの処理
+  // ================================================================
+  var clock = new THREE.Clock();
+  var infoT = 0, _hy = new THREE.Euler(), _ad = new THREE.Vector3(), armGeo = newGeom();
+  var FLAT_HINT = "左ボタンを押している間 光線 ・ ドラッグで向きを変える（腕もついてくる。速く動かすと切れる）・ 右ドラッグは見回すだけ ・ W/S で歩く";
+  function tick() {
+    var dt = Math.min(clock.getDelta(), 0.05);
+    _now = performance.now() / 1000;
+    var inXR = renderer.xr.isPresenting;
+    var vrSide = isVrSide();
+    var fireNow = false;
+
+    if (vrSide) {
+      if (!inXR) camera.rotation.set(flatPitch, flatYaw, 0);
+      camera.getWorldQuaternion(headQ);
+      if (inXR && activeCtrl) activeCtrl.getWorldQuaternion(gunQ);
+      else gunQ.copy(headQ);
+      _hy.setFromQuaternion(headQ, "YXZ");
+      bodyYaw += angDiff(_hy.y, bodyYaw) * Math.min(1, dt * 1.5);
+      var playing = playingNow();
+      // 歩く：VRはタッチパッドを押している間、画面のままは W / S。見ている方へ進む
+      if (inXR) pollVrButtons();
+      var walk = inXR ? (padHeld ? 1 : 0) : ((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0));
+      if (walk && playing) {
+        walkX += -Math.sin(_hy.y) * WALK_SPEED * walk * dt; walkZ += -Math.cos(_hy.y) * WALK_SPEED * walk * dt;
+        var wr = Math.sqrt(walkX * walkX + walkZ * walkZ), lim = CITY_R + 30;
+        if (wr > lim) { walkX *= lim / wr; walkZ *= lim / wr; }
+        stepT -= dt;
+        if (stepT <= 0) {
+          stepT = 0.75; playStep();
+          _ad.set(stepT > 0 && Math.random() < 0.5 ? 4.6 : -4.6, 1, 0).applyAxisAngle(UP, bodyYaw);
+          smoke(walkX + _ad.x, 1.5, walkZ + _ad.z, 10, 1.5, 0x8a7a78);
+        }
+      } else stepT = 0.2;
+      rig.position.set(walkX, HEAD_Y, walkZ);
+      // 腕：前のコマからどれだけ速く動いたかで当たりを見る
+      for (var hk in hitCd) hitCd[hk] -= dt;
+      whooshCd -= dt;
+      kaijuGeom(headQ, gunQ, bodyYaw, walkX, walkZ, armGeo);
+      if (hasPrevAim) armSweep(armGeo.shoulder, prevAim, armGeo.aim, dt);
+      prevAim.copy(armGeo.aim); hasPrevAim = true;
+      // 熱
+      var trig = inXR ? xrTrigger : mouseFire;
+      if (trig && !overheated && playing) {
+        heat += HEAT_UP * dt; fireNow = true;
+        if (heat >= 100) { heat = 100; overheated = true; fireNow = false; playWarn(); }
+      } else {
+        heat -= (overheated ? HEAT_LOCK_DOWN : HEAT_DOWN) * dt;
+        if (heat <= 0) { heat = 0; overheated = false; }
+      }
+      if (overheated && Math.random() < dt * 8) {
+        _ad.set(rand(-2, 2), rand(14, 36), rand(6, 10)).applyAxisAngle(UP, bodyYaw);
+        smoke(_ad.x, _ad.y, _ad.z, 4, 1.2, 0xd0d0d8);
+      }
+      // 終わったら：引き金（画面のままは左ボタン）を長押しでもう一度
+      endedNow = role === "solo" ? (sim && sim.phase === "end") : remote.phase === "end";
+      var readyToRestart = endedNow && (fadeT < 0 || fadeT > 1.2);
+      if (readyToRestart && trig && holdOk) {
+        restartHold += dt;
+        if (restartHold > 1.3) {
+          restartHold = 0; holdOk = false;
+          tone(660, 0.15, 0.12, "triangle"); tone(990, 0.2, 0.1, "triangle", 0.1);
+          if (role === "solo") restartRound();
+          else if (conn && conn.open) conn.send({ t: "restart" });
+        }
+      } else restartHold = 0;
+      if (readyToRestart && endMesh.visible) drawRestartBar(restartHold / 1.3);
+      // 送る
+      netT += dt;
+      if (role === "vr" && conn && conn.open && (netT > NET_RATE || fireNow !== lastFireSent)) {
+        netT = 0; lastFireSent = fireNow;
+        conn.send({ t: "h", q: [headQ.x, headQ.y, headQ.z, headQ.w], g: [gunQ.x, gunQ.y, gunQ.z, gunQ.w], f: fireNow ? 1 : 0, ht: Math.round(heat), o: overheated ? 1 : 0, p: [+walkX.toFixed(2), +walkZ.toFixed(2)] });
+      }
+      if (role === "solo") { kai.headQ.copy(headQ); kai.gunQ.copy(gunQ); kai.bodyYaw = bodyYaw; kai.firing = fireNow; kai.heat = heat; kai.over = overheated; kai.x = walkX; kai.z = walkZ; }
+    }
+
+    // 計算（パソコン側、ひとりで遊ぶとき）
+    if (role === "pc" || role === "solo") {
+      stepSim(dt);
+      var evs = sim.events;
+      netT += role === "pc" ? dt : 0;
+      if (role === "pc") { if (netT > NET_RATE) { netT = 0; sendState(); sim.events = []; evs.forEach(handleEvent); } }
+      else { sim.events = []; evs.forEach(handleEvent); }
+      syncViews(serEnts(), dt, false);
+    } else if (role === "vr") {
+      syncViews(remote.e, dt, true);
+    }
+
+    // 怪獣の姿と光線
+    var hq = vrSide ? headQ : kai.headQ, gq = vrSide ? gunQ : kai.gunQ, by = vrSide ? bodyYaw : kai.bodyYaw;
+    var kpx = vrSide ? walkX : kai.x, kpz = vrSide ? walkZ : kai.z;
+    poseKaiju(hq, gq, by, kpx, kpz, vrSide ? heat : kai.heat, vrSide ? overheated : kai.over, dt);
+    var beamOn = vrSide ? fireNow : (kai.firing && sim && sim.phase === "play");
+    var ents = role === "vr" ? rayEntsFromViews() : (sim ? rayEntsFromSim() : []);
+    if (beamOn || (vrSide && role)) computeBeam(hq, gq, by, kpx, kpz, ents, vrBeam);
+    drawBeam(beamOn, vrBeam.g.mouth, vrBeam.end);
+    beamSound(beamOn);
+    if (beamOn && Math.random() < dt * 6) smoke(vrBeam.end.x, vrBeam.end.y, vrBeam.end.z, 8, 1.5, 0x504048);
+    // 指している所
+    var showAim = vrSide && !!role && !endedNow;
+    aimLine.visible = showAim && inXR;
+    reticle.visible = showAim;
+    if (showAim) {
+      var pa = aimGeo.attributes.position;
+      pa.setXYZ(0, vrBeam.g.hand.x, vrBeam.g.hand.y, vrBeam.g.hand.z);
+      pa.setXYZ(1, vrBeam.aimPt.x, vrBeam.aimPt.y, vrBeam.aimPt.z); pa.needsUpdate = true;
+      reticle.position.copy(vrBeam.aimPt);
+      reticle.scale.setScalar(2 + vrBeam.g.hand.distanceTo(vrBeam.aimPt) * 0.025);
+      reticle.material.color.setHex(overheated ? 0xff4e5a : 0xffe0b0);
+    }
+
+    updateFx(dt);
+    updateBuildings(dt);
+
+    // VR：痛いときの赤いふち、負けたときの暗い幕
+    if (hurtK > 0) { hurtK = Math.max(0, hurtK - dt * 1.6); }
+    hurtVeil.visible = hurtK > 0.01; hurtVeil.material.opacity = hurtK * 0.8;
+    if (fadeT >= 0) { fadeT += dt; deathFade.material.opacity = Math.min(0.65, fadeT * 0.5); }
+    // パソコン：怪獣がたおれる・当たると赤く光る
+    if (kaijuFallT >= 0) {
+      kaijuFallT += dt;
+      kaiju.rotation.x = Math.min(1.35, kaijuFallT * kaijuFallT * 0.5);
+      kaiju.position.y = -Math.min(3, kaijuFallT);
+      if (kaijuFallT > 2.3 && kaijuFallT - dt <= 2.3) { for (var s = 0; s < 8; s++) smoke(kai.x + rand(-25, 25), 3, kai.z + rand(-25, 25), 18, 3, 0x7a6a68); playCrumble(); }
+    }
+    if (kaijuHitK > 0) kaijuHitK = Math.max(0, kaijuHitK - dt * 4);
+    skinMat.emissive.setRGB(kaijuHitK * 0.6, 0, 0);
+
+    // VRの終わりの文字は、頭の向きにゆっくりついてくる
+    if (endMesh.visible && vrSide) {
+      var fd = new THREE.Vector3(0, 0, -1).applyQuaternion(headQ); fd.y = 0;
+      if (fd.lengthSq() > 1e-4) {
+        fd.normalize();
+        var rx = rig.position.x, rz = rig.position.z;
+        var curA = Math.atan2(endMesh.position.x - rx, endMesh.position.z - rz), wantA = Math.atan2(fd.x, fd.z);
+        var na = curA + angDiff(wantA, curA) * Math.min(1, dt * 2.5);
+        endMesh.position.set(rx + Math.sin(na) * 3, HEAD_Y + 0.2, rz + Math.cos(na) * 3); endMesh.lookAt(rx, HEAD_Y + 0.2, rz);
+      }
+    }
+
+    // VRの計器（体の向きについてくる、目の下の板）
+    if (vrSide && role) {
+      infoPanel.visible = true;
+      if (inXR) {
+        if (infoPanel.parent !== rig) { rig.add(infoPanel); infoPanel.scale.setScalar(1); }
+        infoYaw += angDiff(bodyYaw, infoYaw) * Math.min(1, dt * 2);
+        infoPanel.position.set(-Math.sin(infoYaw) * 2.2, -1.3, -Math.cos(infoYaw) * 2.2);
+        infoPanel.lookAt(rig.position.x, rig.position.y, rig.position.z);
+      } else {
+        // 画面のまま：画面の左下に小さく出す
+        if (infoPanel.parent !== camera) { camera.add(infoPanel); infoPanel.rotation.set(0, 0, 0); infoPanel.scale.setScalar(0.32); }
+        var hh = Math.tan(camera.fov * Math.PI / 360);
+        infoPanel.position.set(-hh * camera.aspect + 0.24, -hh + 0.22, -1);
+      }
+      infoT -= dt;
+      if (infoT <= 0 || infoDirty) {
+        infoT = 0.15; infoDirty = false;
+        var tm = role === "solo" ? sim.time : remote.time, ph = role === "solo" ? sim.phase : remote.phase;
+        var pc = role === "solo" ? countDead() / BLD.length : remote.pct, hp = role === "solo" ? kai.hp : remote.hp;
+        drawInfo(tm, pc, hp, heat, overheated, ph);
+      }
+      if (!inXR && !$("flatHint").hidden && !endedNow) $("flatHint").textContent = overheated ? "オーバーヒート！ 少し待って…" : FLAT_HINT;
+    }
+
+    if (role === "pc") pcView(dt);
+    renderer.render(scene, camera);
+  }
+
+  // パソコン：上から街を見る
+  var lastHud = "", pcCx = 0, pcCz = 0;
+  function pcView(dt) {
+    if (keys.KeyQ) pcAng += dt * 1.2;
+    if (keys.KeyE) pcAng -= dt * 1.2;
+    // 見る中心は、街のまんなかと怪獣のあいだ（怪獣が歩くと、ゆっくりついていく）
+    pcCx += (kai.x * 0.6 - pcCx) * Math.min(1, dt * 1.5); pcCz += (kai.z * 0.6 - pcCz) * Math.min(1, dt * 1.5);
+    camera.position.set(pcCx + Math.sin(pcAng) * pcDist * 0.55, pcDist * 0.85, pcCz + Math.cos(pcAng) * pcDist * 0.55);
+    camera.lookAt(pcCx, 10, pcCz);
+    noRing.position.set(kai.x, 0.3, kai.z);
+    cursorRing.visible = mouseIn && groundOk && sim.phase === "play";
+    if (cursorRing.visible) {
+      cursorRing.position.set(groundPt.x, 0.4, groundPt.z);
+      var ok = canPlace(selKind, groundPt.x, groundPt.z) && sim.points >= UNITS[selKind].cost;
+      cursorRing.material.color.setHex(ok ? 0x80ff90 : 0xff4e5a);
+    }
+    var t = Math.max(0, Math.ceil(sim.time)), mm = Math.floor(t / 60), ss = t % 60;
+    var pct = Math.floor(countDead() / BLD.length * 100);
+    var hud = [sim.phase === "play" ? "のこり " + mm + ":" + (ss < 10 ? "0" : "") + ss : (sim.phase === "end" ? "おわり" : "待機中"),
+      "ポイント " + sim.points + " ・ 部隊 " + sim.ents.filter(function (e) { return e.st === 0; }).length + "/" + MAX_UNITS,
+      "こわされた " + pct + "% / 70%", Math.max(0, kai.hp / KAIJU_HP * 100).toFixed(0)].join("|");
+    if (hud !== lastHud) {
+      lastHud = hud; var p = hud.split("|");
+      $("pcTime").textContent = p[0]; $("pcPts").textContent = p[1]; $("pcPct").textContent = p[2]; $("pcHp").style.width = p[3] + "%";
+    }
+  }
+
+  function onResize() {
+    if (renderer.xr.isPresenting) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener("resize", onResize);
+
+  // ================================================================
+  // はじめ方
+  // ================================================================
+  function setupVrView() {
+    K.head.visible = false; K.neck.visible = false;     // 自分の目の位置なので、頭は出さない
+    noRing.visible = false;
+    rig.position.set(0, HEAD_Y, 0); camera.position.set(0, 0, 0); camera.rotation.set(flatPitch, flatYaw, 0);
+  }
+  function setupPcView() {
+    K.head.visible = true; K.neck.visible = true;
+    rig.position.set(0, 0, 0);
+    camera.fov = 55; camera.updateProjectionMatrix();
+  }
+
+  $("btnBack").addEventListener("click", function () {
+    try { var sess = renderer.xr.getSession(); if (sess) sess.end(); } catch (e) {}
+    location.reload();
+  });
+  $("btnRolePC").addEventListener("click", function () {
+    $("btnBack").hidden = false;
+    startAudio();
+    role = "pc";
+    $("cardMain").hidden = true; $("cardHost").hidden = false;
+    sim = makeSim();
+    setupPcView(); noRing.visible = true;
+    hostSetup();
+  });
+  $("btnStart").addEventListener("click", function () {
+    startAudio();
+    $("overlay").hidden = true; $("pcHud").hidden = false;
+    startSim(); hideEnd();
+  });
+  $("btnRoleVR").addEventListener("click", function () {
+    $("btnBack").hidden = false;
+    startAudio();
+    role = "vr";
+    $("cardMain").hidden = true; $("cardJoin").hidden = false;
+    setupVrView();
+  });
+  $("btnSolo").addEventListener("click", function () {
+    startAudio();
+    role = "solo";
+    $("btnBack").hidden = false;
+    sim = makeSim();
+    setupVrView();
+    $("cardMain").hidden = true; $("cardEnter").hidden = false;
+    $("enterEyebrow").textContent = "ひとりで遊ぶ";
+    $("enterText").textContent = "CPUの防衛隊がせめてきます。3分以内に街の70%をこわしてください。";
+  });
+  var keypad = $("keypad");
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "けす", "0", "←"].forEach(function (k) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = k;
+    b.addEventListener("click", function () {
+      var v = $("codeInput").value;
+      if (k === "けす") v = ""; else if (k === "←") v = v.slice(0, -1); else if (v.length < 4) v += k;
+      $("codeInput").value = v;
+      if (v.length === 4) tryConnect();
+    });
+    keypad.appendChild(b);
+  });
+  $("codeInput").addEventListener("input", function () { if ($("codeInput").value.replace(/\D/g, "").length === 4) tryConnect(); });
+  var connecting = false;
+  function tryConnect() {
+    if (connecting) return;
+    var code = $("codeInput").value.replace(/\D/g, "");
+    if (code.length !== 4) { $("status2").textContent = "4けたの数字を入れてください"; return; }
+    connecting = true;
+    setTimeout(function () { connecting = false; }, 16000);
+    joinSetup(code);
+  }
+  $("btnConnect").addEventListener("click", function () { tryConnect(); });
+  function beginSolo() { if (role === "solo") { startSim(); hideEnd(); } }
+  $("btnEnterVR").addEventListener("click", function () {
+    startAudio();
+    if (!navigator.xr) return;
+    navigator.xr.requestSession("immersive-vr").then(function (session) {
+      session.addEventListener("end", function () { $("overlay").hidden = false; onResize(); });
+      return renderer.xr.setSession(session).then(function () {
+        camera.position.set(0, 0, 0);
+        rig.position.set(0, HEAD_Y, 0);
+        $("overlay").hidden = true;
+        beginSolo();
+      });
+    }).catch(function (err) { $("enterText").textContent = "VRに入れませんでした（" + (err && err.message ? err.message : err) + "）"; });
+  });
+  $("btnEnterFlat").addEventListener("click", function () {
+    startAudio();
+    $("overlay").hidden = true;
+    camera.position.set(0, 0, 0);
+    $("flatHint").hidden = false;
+    $("flatHint").textContent = FLAT_HINT;
+    beginSolo();
+  });
+
+  if (navigator.xr && navigator.xr.isSessionSupported) {
+    navigator.xr.isSessionSupported("immersive-vr").then(function (ok) {
+      $("btnEnterVR").disabled = !ok;
+      $("note").textContent = ok ? "VRが使えます。" : "このブラウザではVRが使えません（画面のままで試せます）。";
+    }).catch(function () { $("btnEnterVR").disabled = true; $("note").textContent = "このブラウザではVRが使えません（画面のままで試せます）。"; });
+  } else { $("btnEnterVR").disabled = true; $("note").textContent = "このブラウザではVRが使えません（画面のままで試せます）。"; }
+
+  // 最初の画面のうしろ：ゆっくり回る街と怪獣
+  setupPcView();
+  var menuSpin = function () {
+    if (role) return;
+    var t = performance.now() / 1000 * 0.05;
+    camera.position.set(Math.sin(t) * 120, 45, Math.cos(t) * 120);
+    camera.lookAt(0, 26, 0);
+    kai.headQ.setFromEuler(new THREE.Euler(-0.1, Math.sin(t * 6) * 0.6, 0, "YXZ"));
+    kai.gunQ.setFromEuler(new THREE.Euler(-0.5, Math.sin(t * 6) * 0.6 - 0.3, 0, "YXZ"));
+    kai.bodyYaw = Math.sin(t * 6) * 0.3;
+  };
+  renderer.setAnimationLoop(function () { menuSpin(); tick(); });
+})();
+</script>
+</body>
+</html>
