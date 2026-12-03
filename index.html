@@ -85,6 +85,37 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* 怪獣の位置の印 */
 #kMark { position: absolute; left: 0; top: 0; padding: 0.15rem 0.45rem; border: 2px solid var(--alert); color: var(--alert); font-weight: 700; font-size: 0.8rem; background: rgba(20,10,24,0.6); border-radius: 3px; }
 #pcMsg { position: absolute; left: 0; right: 0; top: 28%; margin: 0; text-align: center; font-family: var(--font-display); font-size: clamp(1.4rem, 4vw, 2.2rem); color: var(--alert); text-shadow: 0 0 12px #000; }
+/* やられている間の観戦：ニュース速報ふうの怪獣中継（架空の局） */
+#news { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: var(--font-body); }
+#news::before { content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.13) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%); }
+#newsFlash { position: absolute; top: 0; left: 0; right: 0; height: 46px; display: flex; align-items: center; gap: 14px;
+  padding-left: calc(max(12px, env(safe-area-inset-left, 0px)) + 12rem); background: linear-gradient(#d4141c, #a00c12); color: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.6); font-weight: 900; letter-spacing: 0.06em; animation: newsIn 0.35s ease-out; }
+#newsFlash b { background: #fff; color: #c8101a; padding: 0.1rem 0.6rem; border-radius: 2px; font-size: 1.05rem; white-space: nowrap; flex: none; }
+#newsFlash span { font-size: 1.15rem; text-shadow: 0 1px 0 rgba(0,0,0,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#newsCorner { position: absolute; top: 58px; right: max(16px, env(safe-area-inset-right, 0px)); text-align: right; color: #fff; text-shadow: 0 1px 4px #000; }
+#newsLogo { display: inline-block; font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.05em; padding: 0.05rem 0.55rem;
+  background: rgba(10, 30, 80, 0.85); border-left: 6px solid #f5b400; }
+#newsLogo small { font-family: var(--font-body); font-size: 0.75rem; font-weight: 700; margin-left: 0.4rem; }
+#newsLive { margin-top: 6px; font-weight: 900; font-size: 0.95rem; }
+#newsLive b { background: #d4141c; padding: 0.05rem 0.45rem; border-radius: 2px; margin-right: 0.4rem; }
+#newsLive b::before { content: "●"; margin-right: 0.25rem; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#newsLower { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: 52px; animation: newsUp 0.45s ease-out; }
+#newsTag { display: inline-block; background: #f5b400; color: #1a1020; font-weight: 900; padding: 0.15rem 0.7rem; font-size: 0.95rem; }
+#newsHead { background: linear-gradient(90deg, rgba(255,255,255,0.97), rgba(235,240,250,0.95)); color: #0b1a3a; font-weight: 900;
+  font-size: clamp(1.2rem, 3.2vw, 2rem); padding: 0.35rem 0.9rem; border-left: 8px solid #d4141c; }
+#newsSub { background: rgba(10, 30, 80, 0.92); color: #fff; font-weight: 700; padding: 0.35rem 0.9rem; font-size: clamp(0.85rem, 1.8vw, 1.05rem); font-variant-numeric: tabular-nums; }
+#newsTicker { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: rgba(0,0,0,0.85); border-top: 2px solid #d4141c; overflow: hidden; }
+#newsTicker span { position: absolute; top: 7px; white-space: nowrap; color: #fff; font-weight: 700; font-size: 1.05rem; animation: ticker 26s linear infinite; }
+@keyframes ticker { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+@keyframes newsIn { from { transform: translateY(-100%); } }
+@keyframes newsUp { from { transform: translateY(30px); opacity: 0; } }
+#newsRespawn { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(52px + 7.2rem); padding: 0.4rem 0.9rem;
+  background: rgba(20, 10, 24, 0.85); border: 2px solid var(--sun); color: var(--sun); font-weight: 900; font-size: 1.1rem; border-radius: 4px; font-variant-numeric: tabular-nums; }
+#newsCut { position: absolute; inset: 0; background: #fff; opacity: 0; }
+#tvStatic { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
 #endMsg { position: fixed; left: 0; right: 0; top: 34%; text-align: center; font-family: var(--font-display); font-size: clamp(2rem, 7vw, 3.4rem); pointer-events: none; text-shadow: 0 0 18px rgba(0,0,0,0.9); }
 #btnBack {
   position: fixed; z-index: 20; flex: none; min-height: 0; font-size: 0.85rem; padding: 0.45rem 0.8rem;
@@ -116,6 +147,23 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     <div class="chip" id="pcAlt">高さ</div>
   </div>
 </div>
+<!-- やられている間の観戦（ニュース速報ふうの中継。局は架空） -->
+<div id="news" hidden aria-live="polite">
+  <div id="newsCut"></div>
+  <div id="newsFlash"><b>ニュース速報</b><span>巨大怪獣が市街地に出現　防衛隊が応戦中</span></div>
+  <div id="newsCorner">
+    <div id="newsLogo">KJN<small>怪獣ニュース</small></div>
+    <div id="newsLive"><b>LIVE</b><span id="newsClock">18:40 現在</span></div>
+  </div>
+  <div id="newsRespawn">あなたの機体：復活まで 3秒</div>
+  <div id="newsLower">
+    <div id="newsTag">中継</div>
+    <div id="newsHead">巨大怪獣　市街地で暴れる</div>
+    <div id="newsSub">街の破壊 0% ・ 怪獣の体力 残り100% ・ 撃墜された防衛隊機 0機</div>
+  </div>
+  <div id="newsTicker"><span id="newsTickerText"></span></div>
+</div>
+<canvas id="tvStatic" width="160" height="90" hidden></canvas>
 <div id="endMsg" hidden></div>
 <button id="btnBack" hidden>← メニューに戻る</button>
 <p id="flatHint" hidden></p>
@@ -135,6 +183,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       <button id="btnRoleVR">VR（怪獣）</button>
     </div>
     <button id="btnJoinPC">パソコン（戦闘機）で参加する（2台目から）</button>
+    <button id="btnPcSolo">パソコンでひとりで遊ぶ（戦闘機・CPUの怪獣）</button>
     <button id="btnSolo">VR でひとりで遊ぶ（CPUの戦闘機）</button>
     <p id="note">VRが使えるか調べています…</p>
   </div>
@@ -200,7 +249,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var WIN_PCT = 0.7;
   var KAIJU_HP = 150;           // 戦闘機1機のときの体力。1機ふえるごとに HP_PER_EXTRA 倍ずつ足す
   var HP_PER_EXTRA = 0.7;
-  var BEAM_DPS = 7;             // 光線が1秒に与える量
+  var BEAM_DPS = 10;            // 光線が1秒に与える量
   var BEAM_RANGE = 700;
   var ARM_LEN = 18;             // 肩から爪の先まで
   var HEAT_UP = 34, HEAT_DOWN = 30, HEAT_LOCK_DOWN = 20;   // 熱：撃つと上がり、止めると下がる。100でオーバーヒート
@@ -211,7 +260,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var PREFIX = "yu-kaiju-";
   // 戦闘機（パソコンの人が1台に1機ずつ操縦する。何度でも復活する）
   var FJ = { hp: 3, r: 7, minSpd: 38, maxSpd: 95, turn: 1.3, respawn: 3, gunDmg: 0.5, gunRate: 0.16, gunAmmo: 40, reload: 3,
-    mslDmg: 10, mslCd: 10, mslSpd: 75, mslHp: 0.4, mslR: 4 };
+    mslDmg: 10, mslCd: 10, mslSpd: 75, mslHp: 0.4, mslR: 4, respawnAdd: 2 };
+  // 復活までの時間：1回目は3秒、そこからやられるたびに2秒ずつ増える（3, 5, 7, 9 …）
+  function respawnTime(downs) { return FJ.respawn + FJ.respawnAdd * Math.max(0, (downs || 1) - 1); }
   var KIND_LIST = ["fighter", "missile"];
   // 窓の模様の番号（1枚の絵に9つ並べてある）
   var TX = { OFFICE: 0, BAND: 1, MANSION: 2, GLASS: 3, SIGN: 4, PLAIN: 5, HOUSE: 6, SHOP: 7, BRICK: 8 };
@@ -1829,6 +1880,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     kai.maxHp = Math.round(KAIJU_HP * (1 + HP_PER_EXTRA * (list.length - 1)));   // 戦闘機が多いほど、怪獣の体力も多い
     kai.hp = kai.maxHp; kai.firing = false; kai.heat = 0; kai.over = false; kai.x = 0; kai.z = 0; kai.dirHist = [];
     spawnFighter(list[0]);
+    if (cpuKaiju) cpuReset();
     sim.events.push({ t: "start", mhp: kai.maxHp });
   }
   // もう一度：建物も、戦闘機も、時間も、全部もどす
@@ -1979,7 +2031,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       fwd(e.yaw, e.pitch, _fv);
       e.x += _fv.x * e.spd * 0.7 * dt; e.z += _fv.z * e.spd * 0.7 * dt; e.y -= 30 * dt; e.roll += 5 * dt; e.pitch = Math.max(-0.8, e.pitch - dt * 0.6);
       e.down -= dt;
-      if (e.y <= 1 || e.down <= 0) { e.st = 2; e.respawn = FJ.respawn; out.boom = true; }
+      if (e.y <= 1 || e.down <= 0) { e.st = 2; e.respawn = ai ? FJ.respawn : respawnTime(e.downs); out.boom = true; }   // CPUの機体は、いつも3秒
       return;
     }
     if (e.st === 2) { e.respawn -= dt; if (e.respawn <= 0) spawnFighter(e); return; }
@@ -2053,6 +2105,76 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     sim.phase = "end"; sim.winner = who; sim.why = why;
     kai.firing = false;
     sim.events.push({ t: "end", w: who, why: why, pct: deadRatio(), dn: sim.downs });
+  }
+  // ===== パソコンでひとりで遊ぶとき：CPUが怪獣を動かす =====
+  // 中心部の建物（高いものほど、近いものほど）をねらって歩き、光線をなぎ払って切る。歩いてふみつぶす。
+  // 戦闘機が近いと、ときどき戦闘機をねらう。熱は85で止めて冷ます
+  var cpuKaiju = false;
+  var cpuK = { tb: -1, retarget: 0, shoot: false, aim: new THREE.Vector3(0, -0.2, -1).normalize(), hy: 0, hp: 0, mode: "bld", modeT: 0, t: 0, stepT: 0 };
+  var _cg = newGeom(), _ct = new THREE.Vector3(), _cd = new THREE.Vector3(), _cz = new THREE.Vector3(0, 0, -1), _ce = new THREE.Euler(0, 0, 0, "YXZ");
+  function cpuReset() {
+    cpuK.tb = -1; cpuK.retarget = 0; cpuK.shoot = false; cpuK.aim.set(0, -0.2, -1).normalize();
+    cpuK.hy = 0; cpuK.hp = 0; cpuK.mode = "bld"; cpuK.modeT = 2; cpuK.t = 0; cpuK.stepT = 0;
+  }
+  function cpuPickTarget() {
+    var best = -1, bs = 0;
+    for (var i = 0; i < BLD.length; i++) {
+      var b = BLD[i]; if (b.dead || !b.ctr) continue;
+      var s = (b.value + 0.2) / (Math.hypot(b.x - kai.x, b.z - kai.z) + 60) * (0.7 + Math.random() * 0.6);
+      if (s > bs) { bs = s; best = i; }
+    }
+    return best;
+  }
+  function cpuKaijuStep(dt) {
+    if (!sim || sim.phase !== "play") { kai.firing = false; return; }
+    cpuK.t += dt;
+    var b = BLD[cpuK.tb];
+    cpuK.retarget -= dt;
+    if (!b || b.dead || cpuK.retarget <= 0) { cpuK.tb = cpuPickTarget(); cpuK.retarget = rand(8, 14); b = BLD[cpuK.tb]; }
+    if (!b) { kai.firing = false; return; }
+    // 歩く：ねらった建物の手前まで
+    var dx = b.x - kai.x, dz = b.z - kai.z, d = Math.sqrt(dx * dx + dz * dz) || 1, walkYaw = yawOf(dx, dz), walking = d > 55 + b.br;
+    var f = fighterOf(), fd = f && f.st === 0 ? Math.hypot(f.x - kai.x, f.z - kai.z) : 1e9;
+    if (walking) {
+      kai.x += -Math.sin(walkYaw) * WALK_SPEED * dt; kai.z += -Math.cos(walkYaw) * WALK_SPEED * dt;
+      var wr = Math.hypot(kai.x, kai.z); if (wr > WALK_R) { kai.x *= WALK_R / wr; kai.z *= WALK_R / wr; }
+      cpuK.stepT -= dt;
+      if (cpuK.stepT <= 0) {
+        cpuK.stepT = 0.75; smoke(kai.x + rand(-4, 4), 1.5, kai.z + rand(-4, 4), 10, 1.5, 0x8a7a78);
+        if (fd < 260) playStep();          // 近くにいるときだけ、足音が聞こえる
+      }
+    }
+    // 戦闘機が近ければ、ときどき戦闘機をねらう
+    cpuK.modeT -= dt;
+    if (cpuK.modeT <= 0) { cpuK.mode = fd < 230 && Math.random() < 0.55 ? "fj" : "bld"; cpuK.modeT = rand(3, 5); }
+    if (cpuK.mode === "fj" && fd > 260) cpuK.mode = "bld";
+    if (cpuK.mode === "fj") {
+      // 少し先をねらうが、わざとゆらして、よければ当たらないようにする
+      fwd(f.yaw, f.pitch, _fv);
+      _ct.set(f.x + _fv.x * f.spd * 0.2 + Math.sin(cpuK.t * 2.3) * 7, f.y + Math.sin(cpuK.t * 1.7) * 5, f.z + _fv.z * f.spd * 0.2 + Math.cos(cpuK.t * 2.1) * 7);
+    } else {
+      // 建物をなぎ払う：横と上下にゆっくり動かす（動かしながら当てると切れる）
+      var side = Math.sin(cpuK.t * 1.4) * (b.br + 4), up = b.h * (0.45 + 0.3 * Math.sin(cpuK.t * 0.6));
+      _ct.set(b.x - dz / d * side, up, b.z + dx / d * side);
+    }
+    // 腕（ねらいの向き）を、なめらかに向ける
+    kaijuGeom(kai.headQ, kai.gunQ, kai.bodyYaw, kai.x, kai.z, _cg);
+    _cd.copy(_ct).sub(_cg.shoulder).normalize();
+    var turn = cpuK.mode === "fj" ? 1.3 : 1.8, ang = cpuK.aim.angleTo(_cd);
+    if (ang > 1e-4) cpuK.aim.lerp(_cd, Math.min(1, turn * dt / ang)).normalize();
+    kai.gunQ.setFromUnitVectors(_cz, cpuK.aim);
+    // 頭：撃つときは、ねらう向き。歩くだけのときは、進む向き
+    var look = cpuK.shoot || !walking;
+    var wantY = look ? yawOf(cpuK.aim.x, cpuK.aim.z) : walkYaw, wantP = look ? Math.asin(clamp(cpuK.aim.y, -1, 1)) * 0.6 : -0.15;
+    cpuK.hy += clamp(angDiff(wantY, cpuK.hy), -1.5 * dt, 1.5 * dt); cpuK.hp += (wantP - cpuK.hp) * Math.min(1, dt * 3);
+    _ce.set(cpuK.hp, cpuK.hy, 0); kai.headQ.setFromEuler(_ce);
+    // 撃つ：ねらいが合っていて、とどく所なら。熱は85で止めて、25まで冷ます
+    var inRange = _ct.distanceTo(_cg.shoulder) < 240, aimed = ang < 0.15;
+    if (cpuK.shoot) { if (kai.heat >= 85 || !inRange) cpuK.shoot = false; }
+    else if (kai.heat <= 25 && inRange && aimed) cpuK.shoot = true;
+    kai.firing = cpuK.shoot;
+    kai.heat = kai.firing ? Math.min(100, kai.heat + HEAT_UP * dt) : Math.max(0, kai.heat - HEAT_DOWN * dt);
+    kai.over = false;
   }
   // 子のパソコンから届いた、その子の戦闘機の様子
   function applyRemoteFighter(fid, d) {
@@ -2235,7 +2357,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var wasAlive = myF.st === 0;
     stepOwnFighter(myF, dt, false, gOut);
     gSend.g += gOut.gun; if (gOut.msl) gSend.m = 1;
-    if (gOut.crash && wasAlive) { gSend.c = gOut.crash; myF.st = 1; myF.down = 2.2; }
+    if (gOut.crash && wasAlive) { gSend.c = gOut.crash; myF.st = 1; myF.down = 2.2; myF.downs = (myF.downs || 0) + 1; }   // 回数は先に数えておく（あとで親からの正しい回数で上書きされる）
     if (gOut.boom) { explode(myF.x, Math.max(1, myF.y), myF.z, 1.4); playBoom(1.4); }
     netT += dt;
     if (conn && conn.open && (netT > NET_RATE || gSend.c)) {
@@ -2298,8 +2420,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     } else if (ev.t === "down") {
       if (vrSide) { killFlashT = 2.2; [660, 880, 1100].forEach(function (f, i) { tone(f, 0.18, 0.1, "triangle", i * 0.08); }); }
       else if (ev.id === myFid) {
-        if (role === "guest" && myF) { myF.life = ev.life; myDowns++; if (myF.st === 0) { myF.st = 1; myF.down = 2.2; } }
-        pcMsg("撃ち落とされた！ " + FJ.respawn + "秒で復活します", 0); playLose();
+        if (role === "guest" && myF) { myF.life = ev.life; myF.downs = ev.my || myF.downs; myDowns++; if (myF.st === 0) { myF.st = 1; myF.down = 2.2; } }
+        pcMsg("撃ち落とされた！ " + respawnTime(ev.my) + "秒で復活します", 0); playLose();
       }
     } else if (ev.t === "end") {
       var won = (ev.w === "vr") === vrSide;
@@ -2480,7 +2602,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (!isPcSide()) return;
     if (e.code === "Space") { e.preventDefault(); pcCtl.mslReq = true; }
     if (e.code === "Enter") {
-      if (role === "pc" && sim && sim.phase === "end" && vrConn) restartRound();
+      if (role === "pc" && sim && sim.phase === "end" && (vrConn || cpuKaiju)) restartRound();
       else if (role === "guest" && remote.phase === "end" && conn && conn.open) conn.send({ t: "restart" });
     }
   });
@@ -2649,6 +2771,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
     // 計算（親のパソコン、ひとりで遊ぶとき）・子のパソコンは自分の戦闘機だけ動かす
     if (role === "pc" || role === "solo") {
+      if (cpuKaiju) cpuKaijuStep(dt);
       stepSim(dt);
       var evs = sim.events;
       netT += role === "pc" ? dt : 0;
@@ -2772,9 +2895,109 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     el.style.transform = "translate(" + Math.round(sx) + "px," + Math.round(sy) + "px) translate(-50%,-50%)";
     return !behind;
   }
+  // ===== やられている間の観戦：ニュース速報ふうの怪獣中継 =====
+  var newsOn = false, deadT = 0, staticT = 0, newsTextT = 0, newsCutK = 0;
+  var newsCut = -1, cutT = 0, cutDur = 8, cutA = 0, cutDir = 1, cutKind = 0, cutR = 210, cutH = 140, cutFov0 = 42, cutFov1 = 32;
+  var _nc = new THREE.Vector3(), _nd = new THREE.Vector3();
+  var stCtx = $("tvStatic").getContext("2d"), stImg = stCtx.createImageData(160, 90);
+  var NEWS_HEADS = ["巨大怪獣　市街地で暴れる", "怪獣が光線　ビル次々と倒壊", "防衛隊　戦闘機で応戦も苦戦", "怪獣は中心部へ　被害さらに拡大"];
+  function setNews(on, quiet) {
+    newsOn = on;
+    $("news").hidden = !on; $("pcHud").hidden = on;
+    if (!quiet) { staticT = 0.4; noise(0.35, 0.1, 6000); }
+    if (on) {
+      newsCut = -1; nextCut(); newsTextT = 0;
+      var f = myFighter(), n = role === "pc" ? (f ? f.downs || 0 : 0) : myDowns;
+      $("newsTickerText").textContent = "◆付近の住民は、ただちに避難してください　◆怪獣は全長およそ45メートル。口から光線を出しています　◆防衛隊は戦闘機で攻撃を続けています　" +
+        "◆あなたの機体は撃墜されました（" + n + "回目）。まもなく再出撃します　◆鉄道は全線で運転を見合わせています　◆怪獣に近づかないでください";
+      tone(880, 0.18, 0.08, "sine", 0.1); tone(1175, 0.3, 0.08, "sine", 0.3);     // 速報の音（短い2音）
+    } else {
+      camera.fov = 62; camera.updateProjectionMatrix();
+    }
+  }
+  // カメラの位置：怪獣のまわりを回る（cutKind 0：ヘリから・1：地上から見上げる・2：ヘリの寄り）
+  function cutPos(t, out) { var a = cutA + cutDir * 0.07 * t; return out.set(kai.x + Math.cos(a) * cutR, cutH, kai.z + Math.sin(a) * cutR); }
+  // カメラが建物の中になく、怪獣まで見通せるか（カットの始めと終わりで調べる）
+  function cutClear() {
+    for (var s = 0; s <= 1; s++) {
+      cutPos(s * cutDur, _nc);
+      _nd.set(kai.x - _nc.x, 26 - _nc.y, kai.z - _nc.z); var L = _nd.length(); _nd.multiplyScalar(1 / L);
+      if (rayHit(_nc, _nd, L - 12, []).type === "bld") return false;
+      var near = nearBld(_nc.x, _nc.z);
+      for (var j = 0; j < near.length; j++) { var b = BLD[near[j]]; if (!b.dead && pointInBld(b, _nc.x, _nc.y, _nc.z, 3)) return false; }
+    }
+    return true;
+  }
+  function nextCut() {
+    newsCut++; cutT = 0; cutDur = rand(7, 9.5);
+    var want = newsCut % 3, ok = false;
+    for (var tries = 0; tries < 12 && !ok; tries++) {
+      cutKind = tries < 8 ? want : 0;          // うまく見えないときは、高いヘリからにする
+      cutA = rand(0, Math.PI * 2); cutDir = Math.random() < 0.5 ? 1 : -1;
+      if (cutKind === 0) { cutR = rand(190, 230); cutH = rand(130, 150); cutFov0 = 42; cutFov1 = 32; }
+      else if (cutKind === 1) { cutR = rand(200, 260); cutH = rand(3, 6); cutFov0 = 30; cutFov1 = 20; }
+      else { cutR = rand(110, 140); cutH = rand(70, 95); cutFov0 = 50; cutFov1 = 34; }
+      ok = cutClear();
+    }
+    if (newsCut > 0) newsCutK = 0.7;          // カットが変わるときに、一瞬白くする
+    newsTextT = 0;
+  }
+  function newsCamera(dt) {
+    cutT += dt; if (cutT > cutDur) nextCut();
+    cutPos(cutT, _nc);
+    var sh = cutKind === 1 ? 0.25 : 0.9;      // 手ぶれ（ヘリは大きめ）
+    _nc.x += Math.sin(_now * 1.7) * sh + Math.sin(_now * 4.3) * sh * 0.3;
+    _nc.y += Math.sin(_now * 1.3 + 1) * sh * 0.7;
+    _nc.z += Math.cos(_now * 1.9) * sh + Math.sin(_now * 3.7) * sh * 0.3;
+    camera.position.copy(_nc); pcCam.copy(_nc);
+    camera.lookAt(kai.x + Math.sin(_now * 0.9) * 1.5, 26 + Math.sin(_now * 1.1) * 1.2, kai.z + Math.cos(_now * 0.8) * 1.5);
+    var k = Math.min(1, cutT / cutDur), fov = cutFov0 + (cutFov1 - cutFov0) * k * k * (3 - 2 * k);   // ゆっくりズーム
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    newsCutK = Math.max(0, newsCutK - dt * 3); $("newsCut").style.opacity = newsCutK.toFixed(2);
+  }
+  function newsText(f) {
+    var host = role === "pc";
+    var tmv = host ? sim.time : remote.time, pct = host ? deadRatio() : remote.pct, hp = host ? kai.hp : remote.hp, mhp = host ? kai.maxHp : remote.mhp;
+    var dn = host ? sim.downs : remote.dn, el = GAME_TIME - tmv, t = Math.max(0, Math.ceil(tmv));
+    var mi = 40 + Math.floor(el / 60);
+    $("newsClock").textContent = "18:" + (mi < 10 ? "0" : "") + mi + " 現在";
+    var head = NEWS_HEADS[newsCut % NEWS_HEADS.length];
+    if (pct >= 0.5) head = "街の半分以上が壊滅　怪獣止まらず";
+    else if (hp / mhp < 0.3) head = "怪獣　弱っている模様　防衛隊が追いこむ";
+    $("newsHead").textContent = head;
+    $("newsTag").textContent = cutKind === 1 ? "地上から中継" : "上空から中継";
+    $("newsSub").textContent = "街の破壊 " + Math.floor(pct * 100) + "%（怪獣の目標 70%）・ 怪獣の体力 残り " + Math.max(0, Math.round(hp / mhp * 100)) + "% ・ 撃墜された防衛隊機 " + dn + "機 ・ のこり " +
+      Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60);
+    $("newsRespawn").textContent = f && f.st === 2 ? "あなたの機体：復活まで " + Math.ceil(f.respawn) + "秒" : "あなたの機体：墜落中…";
+  }
+  // 画面の切りかえの砂嵐
+  function drawStatic(dt) {
+    var cv = $("tvStatic");
+    if (staticT <= 0) { if (!cv.hidden) cv.hidden = true; return; }
+    staticT -= dt; cv.hidden = false; cv.style.opacity = Math.min(1, staticT / 0.25).toFixed(2);
+    var d = stImg.data;
+    for (var i = 0; i < d.length; i += 4) { var v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    stCtx.putImageData(stImg, 0, 0);
+  }
   function pcView(dt) {
     var f = myFighter();
-    if (f && f.st === 0) {
+    // やられたら：自分の機体が落ちるのを少し見てから、ニュースの中継に切りかえる
+    var playingNow2 = pcPlaying(), dead = playingNow2 && f && f.st !== 0;
+    deadT = dead ? deadT + dt : 0;
+    var wantNews = !!(dead && deadT > 1.1);
+    if (wantNews !== newsOn) setNews(wantNews, !playingNow2);
+    drawStatic(dt);
+    if (newsOn) {
+      newsCamera(dt);
+      newsTextT -= dt; if (newsTextT <= 0) { newsTextT = 0.25; newsText(f); }
+    } else if (dead && f.st === 1) {
+      // 墜落する自分の機体を、うしろ上から追う
+      fwd(f.yaw, 0, _fv);
+      _pv.set(f.x - _fv.x * 38, f.y + 16, f.z - _fv.z * 38);
+      pcCam.lerp(_pv, Math.min(1, dt * 3));
+      camera.position.copy(pcCam); camera.lookAt(f.x, f.y, f.z);
+      $("reticle").hidden = true;
+    } else if (f && f.st === 0) {
       // 照準の向きは、機体の向きから離れすぎないようにする
       var dyaw = angDiff(pcCtl.aimYaw, f.yaw);
       if (Math.abs(dyaw) > 0.9) pcCtl.aimYaw = f.yaw + (dyaw > 0 ? 0.9 : -0.9);
@@ -2889,6 +3112,17 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     role = "vr";
     $("cardMain").hidden = true; $("cardJoin").hidden = false;
     setupVrView();
+  });
+  // パソコンでひとりで遊ぶ：つながずに、CPUの怪獣と戦う（計算は親と同じ）
+  $("btnPcSolo").addEventListener("click", function () {
+    $("btnBack").hidden = false;
+    startAudio();
+    role = "pc"; myFid = 1; cpuKaiju = true;
+    sim = makeSim();
+    setupPcView();
+    $("overlay").hidden = true; $("pcHud").hidden = false;
+    startSim(); hideEnd();
+    lockMouse();
   });
   $("btnSolo").addEventListener("click", function () {
     startAudio();
