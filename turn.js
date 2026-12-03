@@ -19,22 +19,22 @@ var myPeerConnection = new RTCPeerConnection({
       urls: "stun:stun.relay.metered.ca:80",
     },
     {
-      urls: "turn:global.relay.metered.ca:80",
+      urls: "turn:standard.relay.metered.ca:80",
       username: "cd9c731b0ffd2d9134e332fe",
       credential: "2Na8V1CmQfsCC7bC",
     },
     {
-      urls: "turn:global.relay.metered.ca:80?transport=tcp",
+      urls: "turn:standard.relay.metered.ca:80?transport=tcp",
       username: "cd9c731b0ffd2d9134e332fe",
       credential: "2Na8V1CmQfsCC7bC",
     },
     {
-      urls: "turn:global.relay.metered.ca:443",
+      urls: "turn:standard.relay.metered.ca:443",
       username: "cd9c731b0ffd2d9134e332fe",
       credential: "2Na8V1CmQfsCC7bC",
     },
     {
-      urls: "turns:global.relay.metered.ca:443?transport=tcp",
+      urls: "turns:standard.relay.metered.ca:443?transport=tcp",
       username: "cd9c731b0ffd2d9134e332fe",
       credential: "2Na8V1CmQfsCC7bC",
     },
