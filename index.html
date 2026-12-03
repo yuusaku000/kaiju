@@ -197,7 +197,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     <div id="code">----</div>
     <p id="status">つなぐ準備をしています…</p>
     <button class="primary" id="btnStart" disabled>スタート</button>
-    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされると、3秒から少しずつ長くなる時間のあと復活 ・ 終わったら Enter でもう一度</p>
+    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされると、3秒から少しずつ長くなる時間のあと復活 ・ 出てきてから3秒は無敵（点滅する） ・ 終わったら Enter でもう一度</p>
   </div>
 
   <div class="card" id="cardJoinPc" hidden>
@@ -211,7 +211,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <div class="card" id="cardWait" hidden>
     <p class="eyebrow">つながりました</p>
     <p>親のパソコンがスタートするのを待っています。始まったら、画面をクリックしてマウスを固定してください。</p>
-    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされると、3秒から少しずつ長くなる時間のあと復活</p>
+    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされると、3秒から少しずつ長くなる時間のあと復活 ・ 出てきてから3秒は無敵（点滅する）</p>
   </div>
 
   <div class="card" id="cardJoin" hidden>
@@ -271,7 +271,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     return { debug: 1, config: { iceServers: ice, sdpSemantics: "unified-plan" } };
   }
   // 戦闘機（パソコンの人が1台に1機ずつ操縦する。何度でも復活する）
-  var FJ = { hp: 3, r: 7, minSpd: 38, maxSpd: 95, turn: 1.3, respawn: 3, gunDmg: 0.5, gunRate: 0.16, gunAmmo: 40, reload: 3,
+  var FJ = { hp: 3, r: 7, minSpd: 38, maxSpd: 95, turn: 1.3, respawn: 3, inv: 3, gunDmg: 0.5, gunRate: 0.16, gunAmmo: 40, reload: 3,
     mslDmg: 10, mslCd: 10, mslSpd: 75, mslHp: 0.4, mslR: 4, respawnAdd: 2 };
   // 復活までの時間：1回目は3秒、そこからやられるたびに2秒ずつ増える（3, 5, 7, 9 …）
   function respawnTime(downs) { return FJ.respawn + FJ.respawnAdd * Math.max(0, (downs || 1) - 1); }
@@ -1939,6 +1939,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     e.x = kai.x + Math.cos(a) * 420; e.z = kai.z + Math.sin(a) * 420; e.y = 100;
     e.yaw = yawOf(kai.x - e.x, kai.z - e.z); e.pitch = -0.12; e.roll = 0; e.spd = 70;
     e.hp = FJ.hp; e.st = 0; e.ammo = FJ.gunAmmo; e.reload = 0; e.gunCd = 0; e.mslCd = 1.5; e.ai = "approach"; e.aiT = 0;
+    e.inv = FJ.inv;      // 出てきてから3秒は無敵（光線も腕も素通り、ぶつかっても落ちない）
     if (e.id === myFid && isPcSide()) { pcCtl.aimYaw = e.yaw; pcCtl.aimPitch = e.pitch; pcMsg("", 0); }
   }
   function startSim() {
@@ -1964,6 +1965,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     sim.events.push({ t: "hurt", d: d, a: [+ax.toFixed(1), +az.toFixed(1)], b: b, k: kind || "" });
   }
   function killEnt(e) {
+    if (e.kind === "fighter" && e.inv > 0) return;     // 無敵の間は落ちない
     if (e.st !== 0) return;
     sim.events.push({ t: "boom", p: [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], s: e.kind === "fighter" ? 1.6 : 0.8 });
     if (e.kind === "fighter") {
@@ -1986,11 +1988,11 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function applyArm(hits) {
     if (!sim || sim.phase !== "play") return;
     (hits.b || []).forEach(function (h) { if (BLD[h[0]]) dmgBld(h[0], h[1], { n: [h[2], h[3], h[4]], p: [h[5], h[6], h[7]] }, false); });
-    (hits.u || []).forEach(function (h) { var e = entById(h[0]); if (e && e.st === 0) { e.hp -= h[1]; if (e.hp <= 0) killEnt(e); } });
+    (hits.u || []).forEach(function (h) { var e = entById(h[0]); if (e && e.st === 0 && !(e.inv > 0)) { e.hp -= h[1]; if (e.hp <= 0) killEnt(e); } });
   }
   function rayEntsFromSim() {
     var out = [];
-    sim.ents.forEach(function (e) { if (e.st === 0) out.push({ x: e.x, y: e.y, z: e.z, r: e.kind === "fighter" ? FJ.r : FJ.mslR, ref: e }); });
+    sim.ents.forEach(function (e) { if (e.st === 0 && !(e.inv > 0)) out.push({ x: e.x, y: e.y, z: e.z, r: e.kind === "fighter" ? FJ.r : FJ.mslR, ref: e }); });
     return out;
   }
   var _fv = new THREE.Vector3();
@@ -2112,13 +2114,14 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (Math.hypot(e.x, e.z) > 900) wy = yawOf(-e.x, -e.z);    // 外に出すぎたら、街へもどす
     flyFighter(e, dt, wy, wp, c.thr);
     e.gunCd -= dt; e.mslCd -= dt;
+    if (e.inv > 0) { e.inv -= dt; if (e.y < 3) e.y = 3; }     // 無敵の間は、地面にもぐらないようにだけする
     if (e.reload > 0) { e.reload -= dt; if (e.reload <= 0) e.ammo = FJ.gunAmmo; }
     if (c.gun && e.ammo > 0 && e.reload <= 0 && e.gunCd <= 0) {
       e.gunCd = FJ.gunRate; e.ammo--; out.gun++;
       if (e.ammo <= 0) e.reload = FJ.reload;
     }
     if (c.msl && e.mslCd <= 0) { e.mslCd = FJ.mslCd; out.msl = true; }
-    var cr = fighterCrash(e);
+    var cr = e.inv > 0 ? false : fighterCrash(e);
     if (cr) out.crash = cr === "kaiju" ? "k" : "b";
   }
   var _own = { gun: 0, msl: false, crash: "", boom: false }, _simE = new THREE.Euler();
@@ -2142,7 +2145,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       var e = sim.ents[i];
       e.t += dt;
       if (e.kind === "missile") { if (e.st === 0) flyMissile(e, dt); continue; }
-      if (e.remote) continue;                    // 子のパソコンの戦闘機は、子から届いた値を使う
+      if (e.remote) { if (e.inv > 0) e.inv -= dt; continue; }    // 子のパソコンの戦闘機は、子から届いた値を使う（無敵の時間だけ、ここでへらす）
       _own.gun = 0; _own.msl = false; _own.crash = ""; _own.boom = false;
       stepOwnFighter(e, dt, role === "solo", _own);
       while (_own.gun-- > 0) fireGun(e);
@@ -2255,11 +2258,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (!e) { e = newFighter(fid, true); sim.ents.push(e); }
     var s = d.s;
     e.x = s[0]; e.y = s[1]; e.z = s[2]; e.yaw = s[3]; e.pitch = s[4]; e.roll = s[5]; e.spd = s[6];
-    if (d.st === 0 && e.st !== 0 && d.life >= e.life) { e.st = 0; e.hp = FJ.hp; }     // 復活。古い報告では生き返らせない
+    if (d.st === 0 && e.st !== 0 && d.life >= e.life) { e.st = 0; e.hp = FJ.hp; e.inv = FJ.inv; }     // 復活。古い報告では生き返らせない
     if (e.st === 0) {
       for (var g = 0; g < (d.g || 0) && g < 6; g++) fireGun(e);
       if (d.m) launchMissile(e);
-      if (d.c) { if (d.c === "k") hurtKaiju(5, e.x, e.z, [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], "m"); killEnt(e); }   // 子が自分でぶつかった
+      // 子が自分でぶつかった（子の側では、無敵の間はぶつからないので、この知らせは信じる。通信の遅れで親の無敵が少し残っていても落とす）
+      if (d.c) { e.inv = 0; if (d.c === "k") hurtKaiju(5, e.x, e.z, [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)], "m"); killEnt(e); }
     } else if (d.st !== 0) e.st = d.st;                       // 墜落中・復活待ちは、子の様子に合わせる
   }
 
@@ -2273,7 +2277,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function isPcSide() { return role === "pc" || role === "guest"; }
   function serEnts() {
     return sim.ents.map(function (e) {
-      return [e.id, KIND_LIST.indexOf(e.kind), +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(3), e.st, +e.pitch.toFixed(3), +(e.roll || 0).toFixed(2)];
+      return [e.id, KIND_LIST.indexOf(e.kind), +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(3), e.st, +e.pitch.toFixed(3), +(e.roll || 0).toFixed(2), e.inv > 0 ? 1 : 0];
     });
   }
   function q4(q) { return [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4), +q.w.toFixed(4)]; }
@@ -2551,9 +2555,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     nearestMsl = 1e9;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
-      var id = e[0], kind = KIND_LIST[e[1]], x = e[2], y = e[3], z = e[4], yaw = e[5], st = e[6], pitch = e[7] || 0, roll = e[8] || 0;
+      var id = e[0], kind = KIND_LIST[e[1]], x = e[2], y = e[3], z = e[4], yaw = e[5], st = e[6], pitch = e[7] || 0, roll = e[8] || 0, inv = e[9] || 0;
       var mine = role === "guest" && id === myFid && myF;
-      if (mine) { x = myF.x; y = myF.y; z = myF.z; yaw = myF.yaw; st = myF.st; pitch = myF.pitch; roll = myF.roll; }   // 自分の戦闘機は、自分の値で
+      if (mine) { x = myF.x; y = myF.y; z = myF.z; yaw = myF.yaw; st = myF.st; pitch = myF.pitch; roll = myF.roll; inv = myF.inv > 0 ? 1 : 0; }   // 自分の戦闘機は、自分の値で
       alive[id] = true;
       var v = views[id];
       if (!v) {
@@ -2564,9 +2568,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       var k = interp && !mine ? Math.min(1, dt * 12) : 1;
       v.x += (x - v.x) * k; v.y += (y - v.y) * k; v.z += (z - v.z) * k;
       v.yaw += angDiff(yaw, v.yaw) * k; v.pitch += (pitch - v.pitch) * k; v.roll += (roll - v.roll) * k;
-      v.st = st; v.t += dt;
+      v.st = st; v.inv = inv; v.t += dt;
       var o = v.obj;
-      o.visible = st !== 2;
+      o.visible = st !== 2 && !(inv && Math.sin(v.t * 30) < -0.3);     // 無敵の間は、ちかちか点滅する
       o.position.set(v.x, v.y, v.z); o.rotation.set(v.pitch, v.yaw, kind === "fighter" ? v.roll : 0);
       v.smokeT -= dt;
       if (kind === "fighter") {
@@ -2586,7 +2590,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var out = [];
     for (var id in views) {
       var v = views[id];
-      if (v.st !== 0) continue;
+      if (v.st !== 0 || v.inv) continue;      // 無敵の戦闘機には、光線も腕も当たらない
       out.push({ x: v.x, y: v.y, z: v.z, r: v.kind === "fighter" ? FJ.r : FJ.mslR });
     }
     return out;
@@ -2643,7 +2647,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         }
         for (var id in views) {
           var v = views[id];
-          if (v.st !== 0 || seenU[id] || hitCd["u" + id] > 0) continue;
+          if (v.st !== 0 || v.inv || seenU[id] || hitCd["u" + id] > 0) continue;
           if (_sp.distanceTo(_tv.set(v.x, v.y, v.z)) < (v.kind === "fighter" ? FJ.r : FJ.mslR) + 2) { seenU[id] = 1; hu.push([+id, dmg]); if (!hitPt) hitPt = _sp.clone(); }
         }
       }
