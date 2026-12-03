@@ -233,6 +233,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.3.2/dist/peerjs.min.js"></script>
+<script src="turn.js"></script><!-- 中継サーバーの設定（なくても動く） -->
 <script>
 (function () {
   "use strict";
@@ -258,6 +259,14 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var KAIJU_R = 7.5, KAIJU_TOP = 44;  // 弾が当たる、怪獣の体の太さと高さ
   var NET_RATE = 1 / 15;
   var PREFIX = "yu-kaiju-";
+  // つなぎ方の設定。直接つながる道をさがす手伝い（STUN）は2つ。turn.js に中継サーバー（TURN）が書いてあれば、それも使う。
+  // PeerJS にもともと入っている中継サーバー（0.peerjs.com）は、今は動いていないので使わない
+  var HAS_TURN = !!(window.KAIJU_ICE && window.KAIJU_ICE.length);
+  function peerOpts() {
+    var ice = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }];
+    if (HAS_TURN) ice = ice.concat(window.KAIJU_ICE);
+    return { debug: 1, config: { iceServers: ice, sdpSemantics: "unified-plan" } };
+  }
   // 戦闘機（パソコンの人が1台に1機ずつ操縦する。何度でも復活する）
   var FJ = { hp: 3, r: 7, minSpd: 38, maxSpd: 95, turn: 1.3, respawn: 3, gunDmg: 0.5, gunRate: 0.16, gunAmmo: 40, reload: 3,
     mslDmg: 10, mslCd: 10, mslSpd: 75, mslHp: 0.4, mslR: 4, respawnAdd: 2 };
@@ -2277,7 +2286,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function hostSetup() {
     var code = String(Math.floor(1000 + Math.random() * 9000));
     $("code").textContent = code;
-    peer = new Peer(PREFIX + code, { debug: 1 });
+    peer = new Peer(PREFIX + code, peerOpts());
     peer.on("open", function () { $("status").textContent = "VRの人を待っています（合言葉 " + code + "）"; });
     peer.on("connection", function (c) {
       var info = { c: c, kind: null, fid: 0, seen: Date.now(), gone: false };
@@ -2342,7 +2351,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     st.textContent = "つないでいます…";
     if (peer) { try { peer.destroy(); } catch (e) {} }     // つなぎ直すときは、前の分を片づける
     if (pingTimer) { clearInterval(pingTimer); pingTimer = 0; }
-    peer = new Peer(undefined, { debug: 1 });
+    peer = new Peer(undefined, peerOpts());
     peer.on("open", function () {
       conn = peer.connect(PREFIX + code, { reliable: true });
       var lastSeen = 0, lost = false;
@@ -2394,9 +2403,24 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         }
       });
       conn.on("close", onLost);
-      setTimeout(function () { if (!conn || !conn.open) st.textContent = "15秒たってもつながりません。合言葉とネットワークを確かめてください"; }, 15000);
+      // 直接の道が作れなかった（ice の状態が failed）ら、15秒待たずにすぐ知らせる
+      var pc = conn.peerConnection;
+      if (pc && pc.addEventListener) pc.addEventListener("iceconnectionstatechange", function () {
+        if (pc.iceConnectionState === "failed" && myTry === joinTry && !conn.open) st.textContent = noRouteMsg();
+      });
     });
     peer.on("error", function (e) { st.textContent = netErr(e); });
+    // 15秒たってもつながらなければ、どこで止まっているかを出す（「つないでいます…」のまま止まらないように）
+    var myTry = ++joinTry;
+    setTimeout(function () {
+      if (myTry !== joinTry || (conn && conn.open)) return;
+      st.textContent = !peer || !peer.open ? "つなぐ手伝いのサーバーに届きません。ネットワークを確かめてください" : noRouteMsg();
+    }, 15000);
+  }
+  var joinTry = 0;
+  function noRouteMsg() {
+    return HAS_TURN ? "つながりません。合言葉と、親のパソコンが待っているかを確かめてください"
+      : "つながりません。このネットワークでは、2台が直接つながれないようです（中継サーバーの設定が必要です）";
   }
   function netErr(e) {
     var t = e && e.type;
