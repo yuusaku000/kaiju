@@ -451,12 +451,16 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       if (s % 2 === 0) hp.push(pk(boxPoly(2.6, 2.6), 0, 11.4, HW_PILLAR));
       HW_IDX.push(addBld(px, pz, hp, "hw", 0.1, t, false));
     }
+    // 副都心：外側にある、小さな超高層ビルの固まり（[角度, 中心からの距離]。西は海なのでさける）
+    var SUBS = [[0.35, 360], [1.45, 330], [2.2, 420], [4.3, 350], [5.3, 400]].map(function (s) { return [Math.cos(s[0]) * s[1], Math.sin(s[0]) * s[1]]; });
     // ビル・家・工場・公園：候補の場所をたくさん出して、道・川・海・高速道路・ほかの建物と重ならない所に置く
     for (var n = 0; n < 50000 && BLD.length < 1600; n++) {
       var R = []; for (k = 0; k < 14; k++) R.push(srnd());   // 使わなくても、必ず同じ回数だけ引く
       var r = 26 + Math.pow(R[0], 1.6) * (WORLD_R - 26), a = R[1] * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
       var kind = "bld", w, d, h, parts = [], col, tex;
-      if (r > 470 && R[12] < 0.5) continue;                              // 郊外は、まばらに
+      var sub = SUBS.some(function (s) { return Math.hypot(x - s[0], z - s[1]) < 70; });          // 副都心の中
+      var tallish = !sub && r >= 130 && r < 470 && (R[11] * 13) % 1 < 0.12;                       // ところどころの高めのビル
+      if (r > 470 && R[12] < 0.5 && !sub) continue;                      // 郊外は、まばらに
       if (r < 300 && R[13] < 0.025) {
         if (roadDist(x, z) > 11 && lineDist(RIVER, x, z) > RIVER.hw + 11 && spaceFree(x, z, 9)) {
           roadDist(x, z); PARKS.push({ x: x, z: z, rot: _nearDir });
@@ -464,7 +468,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         }
         continue;
       }
-      var houseP = r < 300 ? 0 : (r < 470 ? 0.3 : 0.55);
+      var houseP = (sub || tallish) ? 0 : (r < 300 ? 0 : (r < 470 ? 0.3 : 0.55));
       if (R[2] < houseP) {
         // 家：低くて、屋根つき
         kind = "house"; w = 6 + R[3] * 3.5; d = 6 + R[4] * 3; h = 4 + R[5] * 4;
@@ -472,15 +476,15 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         parts.push(pk(boxPoly(w, d), 0, h, C_HOUSE[hc], TX.HOUSE));
         parts.push(pk(boxPoly(w * 0.78, d * 0.78), h, h + 1.2, C_ROOF[hc]));
         parts.push(pk(boxPoly(w * 0.5, d * 0.5), h + 1.2, h + 2.2, C_ROOF[hc]));
-      } else if (r > 470 && R[2] < 0.85) {
+      } else if (r > 470 && R[2] < 0.85 && !sub) {
         // 工場：大きくて平たい。屋根に煙突
         w = 20 + R[3] * 16; d = 15 + R[4] * 10; h = 8 + R[5] * 5;
         parts.push(pk(boxPoly(w, d), 0, h, pick(FACTORY, R[6]), TX.BAND));
         parts.push(pk(boxPoly(w * 0.9, d * 0.5), h, h + 2.5, 0x7a7a80));
         parts.push(pk(cylPoly(1.3, 8, w * 0.3, d * 0.2), h, h + 14, 0x9a6a5a));
-      } else if (r < 130) {
-        // 中心：超高層ビル（ガラス張り・帯窓・縦長窓。段々・丸い・ツインタワー・とがった塔）
-        w = 14 + R[3] * 10; d = 14 + R[4] * 10; h = 40 + R[5] * R[5] * 80;
+      } else if (r < 130 || sub) {
+        // 中心と副都心：超高層ビル（ガラス張り・帯窓・縦長窓。段々・丸い・ツインタワー・とがった塔）。副都心は少し低め
+        w = 14 + R[3] * 10; d = 14 + R[4] * 10; h = sub ? 30 + R[5] * R[5] * 55 : 40 + R[5] * R[5] * 80;
         var st = R[6];
         tex = st < 0.35 ? TX.GLASS : (st < 0.7 ? TX.BAND : TX.OFFICE);
         col = tex === TX.GLASS ? pick(C_GLASS, R[7]) : pick(C_OFFICE, R[7]);
@@ -515,8 +519,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         if (R[12] < 0.3) addSign(parts, w, d, Math.min(h, 40), R.slice(8));
       } else {
         // 中層・低層のビル：マンション・オフィス・レンガ。お店と看板
-        var mid = r < 300;
-        w = (mid ? 10 : 9) + R[3] * 8; d = (mid ? 10 : 9) + R[4] * 7; h = mid ? 12 + R[5] * R[5] * 34 : 8 + R[5] * 14;
+        var mid = r < 300 || tallish;
+        w = (tallish ? 13 : (mid ? 10 : 9)) + R[3] * 8; d = (tallish ? 12 : (mid ? 10 : 9)) + R[4] * 7;
+        h = tallish ? 28 + R[5] * 38 : (mid ? 12 + R[5] * R[5] * 34 : 8 + R[5] * 14);
         var tt = R[6];
         tex = tt < 0.35 ? TX.MANSION : (tt < 0.65 ? TX.OFFICE : (tt < 0.82 ? TX.BAND : TX.BRICK));
         col = tex === TX.MANSION ? pick(C_MANSION, R[7]) : (tex === TX.BRICK ? pick(C_BRICK, R[7]) : pick(C_OFFICE, R[7]));
@@ -548,6 +553,15 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       addBld(x, z, parts, kind, ctr ? val : val * 0.25, dirAlong, ctr);
     }
   })();
+  // 港のクレーン：ほかの建物と同じ「部品の集まり」にして、光線や腕で切れる・ふみつぶせるようにする。
+  // 4本の脚・海へつき出た梁・機械室。脚の間は戦闘機がくぐれる。こわした割合には数えない（おまけ）
+  for (var craneZ = PORT_Z0 + 20; craneZ <= PORT_Z1 - 20; craneZ += 40) {
+    var CRANE_C = 0xd0502a, crane = [];
+    [[-5, -4], [-5, 4], [5, -4], [5, 4]].forEach(function (o) { crane.push(pk(boxPoly(1.4, 1.4, o[0], o[1]), 0, 30, CRANE_C)); });
+    crane.push(pk(boxPoly(6, 8, 0, 0), 24, 28, 0xe0e0d8));          // 機械室
+    crane.push(pk(boxPoly(44, 10, -15, 0), 28.9, 31.1, CRANE_C));     // 梁（海の上までつき出る）
+    addBld(SEA_X + 9, craneZ, crane, "crane", 0.15, 0, false);
+  }
   var TOTAL_VALUE = 0; BLD.forEach(function (b) { if (b.ctr) TOTAL_VALUE += b.value; });
   // こわした割合（中心部の建物の重みで数える。外の建物も少しだけ足される）
   function deadRatio() { var v = 0; for (var i = 0; i < BLD.length; i++) if (BLD[i].dead) v += BLD[i].value; return Math.min(1, v / TOTAL_VALUE); }
@@ -844,14 +858,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var sm = new Merger(), s2 = 7;
     function r2() { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; }
     sm.add(boxG, SEA_X, 1, 0, 0, 3, 2.6, 3000, 0x8a8088);                 // 岸壁
-    for (var cz = PORT_Z0 + 20; cz <= PORT_Z1 - 20; cz += 40) {           // 港のクレーン
-      [-4, 4].forEach(function (o) {
-        sm.add(boxG, SEA_X + 4, 15, cz + o, 0, 1.4, 30, 1.4, 0xd0502a);
-        sm.add(boxG, SEA_X + 14, 15, cz + o, 0, 1.4, 30, 1.4, 0xd0502a);
-      });
-      sm.add(boxG, SEA_X - 6, 30, cz, 0, 44, 2.2, 10, 0xd0502a);
-      sm.add(boxG, SEA_X + 9, 26, cz, 0, 6, 4, 8, 0xe0e0d8);
-    }
+    // 港のクレーンは、こわせるように建物として作る（「港のクレーン」の所を見る）
     var CC = [0x3a6a9a, 0xb04030, 0x3a8a5a, 0xc8902a, 0x706878];           // コンテナ
     for (var cx = 0; cx < 5; cx++) for (var cz2 = 0; cz2 < Math.floor((PORT_Z1 - PORT_Z0) / 6.6); cz2++) {
       var stack = 1 + Math.floor(r2() * 3);
@@ -1084,16 +1091,16 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     return geo;
   }
   var _ta = new THREE.Vector3();
-  // 平面 n・v = k で切った、s の側のかけら。{ geo, center, lo, hi } か、何も残らなければ null
-  function cutPiece(b, n, k, s) {
-    var polys = [];
+  // 平面 n・v = k で切った、s の側の切れ端を、部品ごとに返す：[{ polys, lo, hi }]
+  function partPieces(b, n, k, s) {
+    var out = [];
     b.parts.forEach(function (part) {
-      var cuts = [], before = polys.length;
+      var cuts = [], polys = [];
       partFaces(part).forEach(function (f) {
         var c = clipPoly(f.p, n, k, s, cuts);
         if (c.length >= 3) polys.push({ n: f.n, t: f.t, a: f.a, u0: f.u0, col: f.col, tex: f.tex, p: c, cap: false });
       });
-      if (polys.length === before) return;
+      if (!polys.length) return;
       var uniq = [];
       cuts.forEach(function (q) { if (!uniq.some(function (u) { return u.distanceToSquared(q) < 1e-6; })) uniq.push(q); });
       if (uniq.length >= 3) {
@@ -1105,7 +1112,35 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         pts.sort(function (x, y) { return x.a - y.a; });
         polys.push({ n: N, p: pts.map(function (o) { return o.q; }), cap: true, col: 0xb8aca0 });
       }
+      var lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9);
+      polys.forEach(function (f) { f.p.forEach(function (q) { lo.min(q); hi.max(q); }); });
+      out.push({ polys: polys, lo: lo, hi: hi });
     });
+    return out;
+  }
+  // 下に残る側の切れ端を、地面までつながっているもの（keep）と、支えがなく空中に浮くもの（fall）に分ける。
+  // 地面に着いている切れ端から、上にのっている切れ端へと、つながりをたどる
+  function splitFloating(list) {
+    var ok = list.map(function (c) { return c.lo.y < 0.6; }), changed = true;
+    while (changed) {
+      changed = false;
+      for (var i = 0; i < list.length; i++) {
+        if (ok[i]) continue;
+        var a = list[i];
+        for (var j = 0; j < list.length; j++) {
+          var o = list[j];
+          if (!ok[j] || o.hi.y < a.lo.y - 0.6 || o.lo.y > a.hi.y + 0.6) continue;
+          if (a.lo.x > o.hi.x + 0.3 || a.hi.x < o.lo.x - 0.3 || a.lo.z > o.hi.z + 0.3 || a.hi.z < o.lo.z - 0.3) continue;
+          ok[i] = true; changed = true; break;
+        }
+      }
+    }
+    return { keep: list.filter(function (c, i) { return ok[i]; }), fall: list.filter(function (c, i) { return !ok[i]; }) };
+  }
+  // 切れ端の集まりから、1つのかけらを作る。{ geo, center, lo, hi } か、何も残らなければ null
+  function makePiece(list) {
+    var polys = [];
+    list.forEach(function (c) { polys = polys.concat(c.polys); });
     if (!polys.length) return null;
     var mn = new THREE.Vector3(1e9, 1e9, 1e9), mx = new THREE.Vector3(-1e9, -1e9, -1e9), cen = new THREE.Vector3(), cnt = 0;
     polys.forEach(function (f) { f.p.forEach(function (q) { mn.min(q); mx.max(q); cen.add(q); cnt++; }); });
@@ -1142,8 +1177,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   function flushAttrs() {
     for (var i = 0; i < dirtyAttrs.length; i++) {
-      var A = dirtyAttrs[i];
-      A.updateRange.offset = A._lo; A.updateRange.count = A._hi - A._lo; A.needsUpdate = true; A._dirty = false;
+      var A = dirtyAttrs[i], u = A.updateRange;
+      // 前に頼んだ分がまだ送られていなければ（その形がそのコマで描かれなかったとき）、いっしょに送る
+      if (u.count !== -1) { A._lo = Math.min(A._lo, u.offset); A._hi = Math.max(A._hi, u.offset + u.count); }
+      u.offset = A._lo; u.count = A._hi - A._lo; A.needsUpdate = true; A._dirty = false;
     }
     dirtyAttrs.length = 0;
   }
@@ -1163,14 +1200,15 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var rm = new Merger(), dark = new THREE.Color();
     BLD.forEach(function (b) {
       b.rStart = rm.p.length / 3; b.rCount = 0;
-      if (b.kind === "hw" || Math.hypot(b.x, b.z) > 400) return;     // がれきは、怪獣がよく行く所だけ（軽くするため）
+      if (b.kind === "hw" || b.kind === "crane" || Math.hypot(b.x, b.z) > 400) return;     // がれきは、怪獣がよく行く所だけ（軽くするため）
       var wc = b.parts[b.parts.length > 1 && b.parts[0].tex === TX.SHOP ? 1 : 0].col;
       dark.setHex(wc).multiplyScalar(0.55);
       var n = clamp(Math.round(b.w * b.d / 40), 3, 7), hk = Math.min(3, b.h * 0.05);
       for (var q = 0; q < n; q++) {
         var s = 1.6 + Math.random() * 3.2, x = b.x + b.cx + (Math.random() - 0.5) * b.w * 0.85, z = b.z + b.cz + (Math.random() - 0.5) * b.d * 0.85;
         var colr = q % 3 === 0 ? 0x6a6460 : (q % 3 === 1 ? 0x5a4a40 : dark.getHex());
-        rm.add(tetG, x, s * 0.35, z, Math.random() * 6, s, s * (0.5 + Math.random() * 0.6) + hk, s, colr);
+        var sy = s * (0.5 + Math.random() * 0.6) + hk;
+        rm.add(tetG, x, sy * 0.48, z, Math.random() * 6, s, sy, s, colr);     // 底が少し地面にうまる高さ（浮かないように）
       }
       rm.add(boxG, b.x + b.cx, 0.5, b.z + b.cz, Math.random() * 3, b.w * 0.8, 1, b.d * 0.8, 0x4a403c);   // 低い台（地面をかくす）
       b.rCount = rm.p.length / 3 - b.rStart;
@@ -1484,16 +1522,33 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     _ck.compose(c.p, c.q, c.s); chunkMesh.setMatrixAt(i, _ck); chunkTouch(i);
     chunks.push(c);
   }
-  // 飛んでいる破片だけ動かす。地面に着いたら止めて、その場に残す
+  // 飛んでいる破片だけ動かす。地面に着いたら、いちばん近い面で地面に寝かせて止め、その場に残す
+  // （斜めのまま止めると、平たい破片が地面に刺さって、片側が浮いて見えるため）
+  var _cax = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _cr = new THREE.Quaternion();
   function updateChunks(dt) {
     for (var k = chunks.length - 1; k >= 0; k--) {
       var c = chunks[k];
+      if (c.qT) {
+        // 寝かせている途中（0.2秒で、ぱたんと寝る）
+        c.st = Math.min(1, c.st + dt * 5);
+        c.q.copy(c.q0).slerp(c.qT, c.st); c.p.y = c.y0 + (c.yT - c.y0) * c.st;
+        _ck.compose(c.p, c.q, c.s); chunkMesh.setMatrixAt(c.i, _ck); chunkTouch(c.i);
+        if (c.st >= 1) chunks.splice(k, 1);
+        continue;
+      }
       c.v.y -= 25 * dt; c.p.addScaledVector(c.v, dt);
       _cq2.setFromAxisAngle(c.ax, c.spin * dt); c.q.premultiply(_cq2);
-      var rest = c.p.y <= c.h;
-      if (rest) c.p.y = c.h;
+      if (c.p.y <= c.h) {
+        c.p.y = c.h;
+        // 箱の3つの軸のうち、いちばん上下を向いている軸を、真上に向ける。その軸の長さの半分が、寝たときの高さ
+        _cax[0].set(1, 0, 0).applyQuaternion(c.q); _cax[1].set(0, 1, 0).applyQuaternion(c.q); _cax[2].set(0, 0, 1).applyQuaternion(c.q);
+        var j = 0; for (var m = 1; m < 3; m++) if (Math.abs(_cax[m].y) > Math.abs(_cax[j].y)) j = m;
+        if (_cax[j].y < 0) _cax[j].negate();
+        _cr.setFromUnitVectors(_cax[j], UP);
+        c.q0 = c.q.clone(); c.qT = c.q.clone().premultiply(_cr); c.st = 0;
+        c.y0 = c.p.y; c.yT = (j === 0 ? c.s.x : (j === 1 ? c.s.y : c.s.z)) * 0.46;
+      }
       _ck.compose(c.p, c.q, c.s); chunkMesh.setMatrixAt(c.i, _ck); chunkTouch(c.i);
-      if (rest) chunks.splice(k, 1);
     }
   }
   // 建物のおもな色（1階がお店なら、その上の色）
@@ -1556,7 +1611,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (away.lengthSq() < 1e-4) away.set(1, 0, 0);
     away.normalize();
     var s = Math.abs(n.y) > 0.25 ? (n.y > 0 ? 1 : -1) : ((n.x * away.x + n.z * away.z) >= 0 ? 1 : -1);
-    var top = cutPiece(b, n, k, s), stump = cutPiece(b, n, k, -s);
+    // 下に残る側で、支えがなく浮いてしまう切れ端（屋上のアンテナや看板など）は、上のかけらといっしょに落とす
+    var sp = splitFloating(partPieces(b, n, k, -s));
+    var top = makePiece(partPieces(b, n, k, s).concat(sp.fall)), stump = makePiece(sp.keep);
     if (!top || !stump) { bldFall(i); return; }
     mergedShow(i, false); lampOn(i, false);
     v.state = "cut"; v.t = 0;
