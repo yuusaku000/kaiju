@@ -1408,6 +1408,72 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       addFx(m, rand(1.6, 2.4), { vel: new THREE.Vector3(rand(-1, 1) * spd, rand(0.5, 1.5) * spd, rand(-1, 1) * spd), grav: 30, spin: rand(2, 6), fade: false });
     }
   }
+  // ===== 地面に残る破片：倒れたビルが砕けて散らばる。ゲームが終わるまで残る =====
+  // 全部の破片を1つの形（InstancedMesh：同じ箱をたくさん並べて1回で描く）にまとめる
+  var CHUNK_MAX = 2400;
+  var chunkMesh = new THREE.InstancedMesh(boxG, new THREE.MeshLambertMaterial({ color: 0xffffff }), CHUNK_MAX);
+  chunkMesh.setColorAt(0, new THREE.Color(1, 1, 1));    // 色の入れ物を先に作っておく（あとで作ると、描き方を作り直すため）
+  chunkMesh.count = 0; chunkMesh.frustumCulled = false; scene.add(chunkMesh);
+  var chunks = [], chunkNext = 0;
+  var _ck = new THREE.Matrix4(), _cc = new THREE.Color(), _cv = new THREE.Vector3(), _cq2 = new THREE.Quaternion();
+  function clearChunks() { chunks = []; chunkNext = 0; chunkMesh.count = 0; }
+  function chunkTouch(i) {
+    touchAttr(chunkMesh.instanceMatrix, i * 16, i * 16 + 16);
+    if (chunkMesh.instanceColor) touchAttr(chunkMesh.instanceColor, i * 3, i * 3 + 3);
+  }
+  // 破片を1つ足す。位置・大きさ・色・最初の速さ。いっぱいになったら、いちばん古い破片を使い回す
+  function addChunk(x, y, z, sx, sy, sz, col, vx, vy, vz) {
+    var i = chunkNext; chunkNext = (chunkNext + 1) % CHUNK_MAX;
+    if (chunkMesh.count < CHUNK_MAX) chunkMesh.count = Math.max(chunkMesh.count, i + 1);
+    for (var k = chunks.length - 1; k >= 0; k--) if (chunks[k].i === i) chunks.splice(k, 1);
+    var c = { i: i, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(vx, vy, vz), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, 6), rand(0, 6), rand(0, 6))),
+      ax: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), spin: rand(2, 6), s: new THREE.Vector3(sx, sy, sz), h: Math.min(sx, sy, sz) * 0.4 };
+    _cc.setHex(col).multiplyScalar(rand(0.55, 1.05));
+    chunkMesh.setColorAt(i, _cc);
+    _ck.compose(c.p, c.q, c.s); chunkMesh.setMatrixAt(i, _ck); chunkTouch(i);
+    chunks.push(c);
+  }
+  // 飛んでいる破片だけ動かす。地面に着いたら止めて、その場に残す
+  function updateChunks(dt) {
+    for (var k = chunks.length - 1; k >= 0; k--) {
+      var c = chunks[k];
+      c.v.y -= 25 * dt; c.p.addScaledVector(c.v, dt);
+      _cq2.setFromAxisAngle(c.ax, c.spin * dt); c.q.premultiply(_cq2);
+      var rest = c.p.y <= c.h;
+      if (rest) c.p.y = c.h;
+      _ck.compose(c.p, c.q, c.s); chunkMesh.setMatrixAt(c.i, _ck); chunkTouch(c.i);
+      if (rest) chunks.splice(k, 1);
+    }
+  }
+  // 建物のおもな色（1階がお店なら、その上の色）
+  function bldCol(b) { return b.parts[b.parts.length > 1 && b.parts[0].tex === TX.SHOP ? 1 : 0].col; }
+  // 倒れたかけら（piece）を、その形にそってばらばらの破片にして散らす
+  function shatterPiece(v, b) {
+    var p = v.phys, m = v.piece, L = p.loc;
+    var sx = L[3] - L[0], sy = L[4] - L[1], sz = L[5] - L[2];
+    var n = clamp(Math.round((sx * sz + sy * Math.max(sx, sz)) / 14), 16, 64); if (LOW) n = Math.ceil(n * 0.6);
+    var base = clamp(Math.cbrt(sx * sy * sz / n) * 0.42, 1.2, 5), col = bldCol(b);
+    for (var k = 0; k < n; k++) {
+      _cv.set(rand(L[0], L[3]), rand(L[1], L[4]), rand(L[2], L[5])).applyQuaternion(m.quaternion).add(m.position);
+      var ox = _cv.x - m.position.x, oz = _cv.z - m.position.z, ol = Math.sqrt(ox * ox + oz * oz) || 1, sp = rand(2.5, 9);
+      var flat = Math.random() < 0.45;      // 半分ぐらいは、壁の板のような平たい破片
+      addChunk(_cv.x, Math.max(_cv.y, 1), _cv.z, base * rand(0.7, 1.6), base * (flat ? rand(0.2, 0.4) : rand(0.5, 1.2)), base * rand(0.7, 1.6),
+        k % 7 === 0 ? 0x6a6460 : col, ox / ol * sp + p.vel.x * 0.3, rand(2, 7), oz / ol * sp + p.vel.z * 0.3);
+    }
+    var q = m.position;
+    for (var s = 0; s < 5; s++) smoke(q.x + rand(-sx / 2, sx / 2), 3, q.z + rand(-sz / 2, sz / 2), 18, 3, 0x7a6a68);
+    playCrumble();
+    scene.remove(m); m.geometry.dispose(); v.piece = null;
+  }
+  // くずれ終わった建物：まわりに破片を少し散らす
+  function scatterAround(b, n) {
+    var col = bldCol(b), r = Math.max(b.w, b.d) * 0.5;
+    for (var k = 0; k < n; k++) {
+      var a = rand(0, Math.PI * 2), d = rand(0.3, 1) * r, s = rand(1.2, 3.5);
+      addChunk(b.x + b.cx + Math.cos(a) * d, rand(2, Math.min(b.h, 12)), b.z + b.cz + Math.sin(a) * d, s * rand(0.8, 1.5), s * rand(0.3, 0.9), s * rand(0.8, 1.5),
+        k % 5 === 0 ? 0x6a6460 : col, Math.cos(a) * rand(3, 9), rand(2, 6), Math.sin(a) * rand(3, 9));
+    }
+  }
   function explode(x, y, z, size) {
     flash(x, y, z, 0xffa040, 8 * size, 0.5);
     flash(x, y, z, 0xffffff, 3 * size, 0.18);
@@ -1457,6 +1523,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     var halfH = (top.hi.y - top.lo.y) / 2, halfW = Math.max(0.5, Math.min(top.hi.x - top.lo.x, top.hi.z - top.lo.z) / 2);
     v.phys = { vel: vel, axis: new THREE.Vector3().crossVectors(UP, hz).normalize(), w: 0, t: 0, half: halfH, halfW: halfW, ang: 0,
       maxAng: clamp(0.25 + (halfH / halfW) * 0.55, 0.25, 1.5), landed: -1,
+      loc: [top.lo.x - top.center.x, top.lo.y - top.center.y, top.lo.z - top.center.z, top.hi.x - top.center.x, top.hi.y - top.center.y, top.hi.z - top.center.z],
       stumpH: stump.hi.y, stumpLo: stump.lo.y, crumble: -1, fx: b.x + stump.center.x, fz: b.z + stump.center.z };
     flash(pArr[0], pArr[1], pArr[2], hot ? 0xff9040 : 0xffffff, 16, 0.4);
     playCut(hot);
@@ -1507,8 +1574,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       }
     } else {
       p.landed += dt;
-      v.piece.position.y = landY - (p.landed > 4 ? (p.landed - 4) * 2.5 : 0);   // しばらくしたら、地面にしずめて消す
-      if (p.landed > 9) { scene.remove(v.piece); v.piece.geometry.dispose(); v.piece = null; }
+      v.piece.position.y = landY;
+      // 倒れきったら、ばらばらの破片に砕けて、地面に散らばる（破片はゲームが終わるまで残る）
+      if ((p.ang >= p.maxAng - 1e-3 && p.landed > 0.2) || p.landed > 1.4) shatterPiece(v, b);
     }
   }
   function bldFall(i) {
@@ -1544,7 +1612,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         v.t += dt; var k = Math.min(1, v.t / 1.6);
         v.mesh.scale.y = 1 - k * k * (1 - Math.min(1, 3 / b.h));
         v.mesh.position.x = b.x + (Math.random() - 0.5) * 0.9 * (1 - k);
-        if (k >= 1) { v.state = "down"; v.mesh.material = rubbleMat; v.mesh.position.x = b.x; fireAt(i, b.x, 5, b.z); rubbleShow(i, true); }
+        if (k >= 1) {
+          v.state = "down"; v.mesh.material = rubbleMat; v.mesh.position.x = b.x; fireAt(i, b.x, 5, b.z); rubbleShow(i, true);
+          if (b.kind !== "hw" && b.kind !== "house") scatterAround(b, LOW ? 5 : 9);     // まわりにも破片が散らばる
+        }
       } else if (v.state === "cut") updateCut(i, v, BLD[i], dt);
     }
     // 火のちらつきと、屋上の赤い明かりの点滅
@@ -2185,7 +2256,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     if (ev.t === "start") {
       // こわれた建物は、どの画面でも必ずもどす
       BLD.forEach(function (b, i) { b.dead = false; b.hp = b.max; bldReset(i); });
-      clearFx(); hideEnd();
+      clearFx(); clearChunks(); hideEnd();
       heat = 0; overheated = false; holdOk = false; restartHold = 0; hitCd = {}; walkX = 0; walkZ = 0;
       fadeT = -1; deathFade.material.opacity = 0; deathFade.visible = false; hurtK = 0; killFlashT = 0;
       arrows.forEach(function (a) { a.t = 0; a.m.visible = false; });
@@ -2616,6 +2687,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
     updateFx(dt);
     updateBuildings(dt);
+    updateChunks(dt);
     updateCars(dt, kpx, kpz);
     updateHighway(dt);
     streetLights.material.size = LOW ? 2.4 : 3.2;
