@@ -116,6 +116,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   background: rgba(20, 10, 24, 0.85); border: 2px solid var(--sun); color: var(--sun); font-weight: 900; font-size: 1.1rem; border-radius: 4px; font-variant-numeric: tabular-nums; }
 #newsCut { position: absolute; inset: 0; background: #fff; opacity: 0; }
 #tvStatic { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+#codeTag { position: fixed; z-index: 19; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 42px);
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: #fbe9dc; opacity: 0.45; pointer-events: none; text-shadow: 0 1px 3px #000; }
 #endMsg { position: fixed; left: 0; right: 0; top: 34%; text-align: center; font-family: var(--font-display); font-size: clamp(2rem, 7vw, 3.4rem); pointer-events: none; text-shadow: 0 0 18px rgba(0,0,0,0.9); }
 #btnBack {
   position: fixed; z-index: 20; flex: none; min-height: 0; font-size: 0.85rem; padding: 0.45rem 0.8rem;
@@ -164,37 +166,38 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <div id="newsTicker"><span id="newsTickerText"></span></div>
 </div>
 <canvas id="tvStatic" width="160" height="90" hidden></canvas>
+<div id="codeTag" hidden></div>
 <div id="endMsg" hidden></div>
 <button id="btnBack" hidden>← メニューに戻る</button>
 <p id="flatHint" hidden></p>
 
 <div id="overlay">
   <div class="card" id="cardMain">
-    <p class="eyebrow">VR 対 パソコン（何台でも） ・ 5分間の勝負</p>
+    <p class="eyebrow">怪獣（VR・パソコン） 対 戦闘機（パソコン何台でも） ・ 5分間の勝負</p>
     <h1>怪獣</h1>
     <div class="dusk" aria-hidden="true"></div>
     <ul class="how">
-      <li><b>VR（怪獣）</b><span>夕暮れの街に立つ、高さ40mの怪獣。タッチパッドを押すと見ている方へ歩き、ビルをふみつぶす。引き金で光線。腕はコントローラーについてきて、速く振るほど強く、ビルも高速道路も切りさく。5分以内に街の70%をこわせば勝ち。</span></li>
-      <li><b>パソコン（戦闘機）</b><span>1台に1機ずつ戦闘機を操縦して、機関砲とミサイルで怪獣をねらう。何台でも参加できて、撃ち落とされても何度でも復活する。台数が多いほど怪獣の体力も多い。怪獣の体力を0にするか、5分守りきれば勝ち。</span></li>
+      <li><b>怪獣（VR・パソコン）</b><span>夕暮れの街に立つ、高さ40mの怪獣。VRはタッチパッドで歩き、引き金で光線、腕はコントローラーについてくる。パソコンはマウスで向き、WASDで歩き、左クリックで光線、右クリックかスペースで腕をなぎ払う。腕は速く振るほど強く、ビルも高速道路も切りさく。5分以内に街の70%をこわせば勝ち。</span></li>
+      <li><b>パソコン（戦闘機）</b><span>1台に1機ずつ戦闘機を操縦して、機関砲とミサイルで怪獣をねらう。何台でも参加できて、撃ち落とされても何度でも復活する。台数が多いほど怪獣の体力も多い。遊んでいる途中からでも参加できる。怪獣の体力を0にするか、5分守りきれば勝ち。</span></li>
       <li><b>光線の熱</b><span>撃ちつづけると熱くなり、オーバーヒートすると、しばらく撃てない。</span></li>
     </ul>
     <div class="buttons">
       <button class="primary" id="btnRolePC">パソコン（戦闘機・親）</button>
-      <button id="btnRoleVR">VR（怪獣）</button>
+      <button id="btnRoleVR">怪獣（VR・パソコン）</button>
     </div>
-    <button id="btnJoinPC">パソコン（戦闘機）で参加する（2台目から）</button>
+    <button id="btnJoinPC">パソコン（戦闘機）で参加する（2台目から・途中からでもOK）</button>
     <button id="btnPcSolo">パソコンでひとりで遊ぶ（戦闘機・CPUの怪獣）</button>
-    <button id="btnSolo">VR でひとりで遊ぶ（CPUの戦闘機）</button>
+    <button id="btnSolo">怪獣でひとりで遊ぶ（CPUの戦闘機）</button>
     <p id="note">VRが使えるか調べています…</p>
   </div>
 
   <div class="card" id="cardHost" hidden>
     <p class="eyebrow">パソコン（戦闘機）</p>
-    <p>この合言葉を、VRと、いっしょに遊ぶほかのパソコンに入れてください。</p>
+    <p>この合言葉を、怪獣の人（VRかパソコン）と、いっしょに遊ぶほかのパソコンに入れてください。遊んでいる間も、左上に出ています。</p>
     <div id="code">----</div>
     <p id="status">つなぐ準備をしています…</p>
     <button class="primary" id="btnStart" disabled>スタート</button>
-    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされても3秒で復活 ・ 終わったら Enter でもう一度</p>
+    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされると、3秒から少しずつ長くなる時間のあと復活 ・ 終わったら Enter でもう一度</p>
   </div>
 
   <div class="card" id="cardJoinPc" hidden>
@@ -208,12 +211,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <div class="card" id="cardWait" hidden>
     <p class="eyebrow">つながりました</p>
     <p>親のパソコンがスタートするのを待っています。始まったら、画面をクリックしてマウスを固定してください。</p>
-    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされても3秒で復活</p>
+    <p class="small">操作：マウスで向き ・ W/S で速さ ・ 左クリックで機関砲 ・ 右クリックかスペースでミサイル（10秒ごと） ・ 撃ち落とされると、3秒から少しずつ長くなる時間のあと復活</p>
   </div>
 
   <div class="card" id="cardJoin" hidden>
-    <p class="eyebrow">VR（怪獣）</p>
-    <p>パソコンに出ている4けたの合言葉を入れてください。</p>
+    <p class="eyebrow">怪獣（VR・パソコン）</p>
+    <p>親のパソコンに出ている4けたの合言葉を入れてください。</p>
     <input id="codeInput" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="合言葉">
     <button class="primary" id="btnConnect">つなぐ</button>
     <p id="status2" class="small">4けた入れると、自動でつなぎます。</p>
@@ -225,9 +228,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     <p id="enterText">VRに入って、パソコンの人のスタートを待ってください。</p>
     <div class="buttons">
       <button class="primary" id="btnEnterVR">VRに入る</button>
-      <button id="btnEnterFlat">画面のまま</button>
+      <button id="btnEnterFlat">パソコンで遊ぶ</button>
     </div>
-    <p class="small">VR：引き金で光線（動かしながら当てると切れる）・ 腕はコントローラーについてくる。速く振るほど強い ・ タッチパッドを押している間、見ている方へ歩く<br>画面のまま：左ボタンを押している間 光線 ・ ドラッグで向き（腕もついてくる）・ 右ドラッグは見回すだけ ・ W/S で歩く</p>
+    <p class="small">VR：引き金で光線（動かしながら当てると切れる）・ 腕はコントローラーについてくる。速く振るほど強い ・ タッチパッドを押している間、見ている方へ歩く<br>パソコン：クリックでマウスを固定 ・ マウスで向き（腕もついてくる。速く動かすと切れる）・ WASD で歩く ・ 左クリックで光線 ・ 右クリックかスペースで腕をなぎ払う（低いビルは、歩いてふみつぶす）</p>
   </div>
 </div>
 
@@ -1441,6 +1444,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     return g;
   }
   var MAKERS = { fighter: makeFighter, missile: makeMissile };
+  // 使い終わった戦闘機・ミサイルの形は、捨てずにとっておいて使い回す（毎回作ると、形と色がたまりつづけて重くなるため）
+  var viewPool = { fighter: [], missile: [] };
   // ================================================================
   // 光と煙（演出）
   // ================================================================
@@ -1521,7 +1526,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   // 破片を1つ足す。位置・大きさ・色・最初の速さ。いっぱいになったら、いちばん古い破片を使い回す
   function addChunk(x, y, z, sx, sy, sz, col, vx, vy, vz) {
-    var i = chunkNext; chunkNext = (chunkNext + 1) % CHUNK_MAX;
+    var i = chunkNext; chunkNext = (chunkNext + 1) % (LOW ? 1400 : CHUNK_MAX);    // VRでは、残す破片を少なめにする（軽くするため）
     if (chunkMesh.count < CHUNK_MAX) chunkMesh.count = Math.max(chunkMesh.count, i + 1);
     for (var k = chunks.length - 1; k >= 0; k--) if (chunks[k].i === i) chunks.splice(k, 1);
     var c = { i: i, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(vx, vy, vz), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, 6), rand(0, 6), rand(0, 6))),
@@ -1950,7 +1955,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     sim.events.push({ t: "start", mhp: kai.maxHp });
   }
   // もう一度：建物も、戦闘機も、時間も、全部もどす
-  function restartRound() { startSim(); hideEnd(); }
+  // （怪獣の歩いた位置もすぐ中心にもどす。もどさないと、前のゲームの最後の場所にある建物を、始めた直後にふみつぶすため）
+  function restartRound() { walkX = 0; walkZ = 0; startSim(); hideEnd(); }
   function r3(v) { return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; }
   // 怪獣にダメージ。どこから撃たれたか（a）と、体のどこに当たったか（b）も送る
   function hurtKaiju(d, ax, az, b, kind) {
@@ -2285,7 +2291,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   function hostSetup() {
     var code = String(Math.floor(1000 + Math.random() * 9000));
-    $("code").textContent = code;
+    $("code").textContent = code; myCode = code;
     peer = new Peer(PREFIX + code, peerOpts());
     peer.on("open", function () { $("status").textContent = "VRの人を待っています（合言葉 " + code + "）"; });
     peer.on("connection", function (c) {
@@ -2305,6 +2311,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
               // 途中から入った子：もうこわれている建物も知らせる（知らせないと、子の画面では建物がもどって見える）
               var gone = []; BLD.forEach(function (b, i) { if (b.dead) gone.push(i); });
               sim.ents.push(newFighter(info.fid, true));
+              // 途中から戦闘機が増えたら、怪獣の体力もその分ふやす（抜けたら、へらす）
+              info.addHp = Math.round(KAIJU_HP * HP_PER_EXTRA); kai.maxHp += info.addHp; kai.hp += info.addHp;
+              pcMsg(info.fid + "号機が参加しました（怪獣の体力 +" + info.addHp + "）", 4);
               c.send({ t: "s", e: serEnts(), tm: sim.time, ph: sim.phase, hp: kai.hp, mhp: kai.maxHp, pct: deadRatio(), dn: sim.downs, ev: [{ t: "start", mhp: kai.maxHp }, { t: "gone", l: gone }] });
             }
           }
@@ -2340,13 +2349,21 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       vrConn = null; kai.firing = false;
       if (sim && sim.phase === "play") endSim("pc", "left");     // 遊んでいる途中でVRの人が抜けたら、そこで終わり
     }
-    if (info.kind === "pc" && sim) sim.ents = sim.ents.filter(function (e) { return e.id !== info.fid; });
+    if (info.kind === "pc" && sim) {
+      sim.ents = sim.ents.filter(function (e) { return e.id !== info.fid; });
+      if (sim.phase === "play") {
+        var sub = info.addHp || Math.round(KAIJU_HP * HP_PER_EXTRA);       // その戦闘機の分の体力をへらす
+        if (kai.maxHp - sub >= KAIJU_HP) { kai.maxHp -= sub; kai.hp = Math.max(1, kai.hp - sub); }
+        pcMsg(info.fid + "号機が抜けました", 3);
+      }
+    }
     updateLobby();
     if (info.kind === "vr") { $("status").textContent = "VRの人との接続が切れました"; $("status").className = "bad"; }
   }
   // VR・子のパソコンが、親につなぐ
   var pingTimer = 0;
   function joinSetup(code, asPc) {
+    myCode = code;
     var st = asPc ? $("status3") : $("status2");
     st.textContent = "つないでいます…";
     if (peer) { try { peer.destroy(); } catch (e) {} }     // つなぎ直すときは、前の分を片づける
@@ -2376,7 +2393,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         if (!asPc) {
           $("cardJoin").hidden = true; $("cardEnter").hidden = false;
           $("enterEyebrow").textContent = "つながりました";
-          $("enterText").textContent = "VRに入って、パソコンの人のスタートを待ってください。";
+          $("enterText").textContent = "「VRに入る」か「パソコンで遊ぶ」を押して、親のパソコンのスタートを待ってください。";
         }
       });
       conn.on("data", function (d) {
@@ -2470,7 +2487,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         // 子のパソコン：自分の戦闘機を出して、画面を切りかえる
         myF = newFighter(myFid, false); myDowns = 0; kai.x = 0; kai.z = 0;
         spawnFighter(myF);
-        $("overlay").hidden = true; $("pcHud").hidden = false;
+        $("overlay").hidden = true; $("pcHud").hidden = false; showCodeTag();
       }
     } else if (ev.t === "bld") {
       BLD[ev.i].dead = true; bldFall(ev.i);
@@ -2540,8 +2557,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       alive[id] = true;
       var v = views[id];
       if (!v) {
-        v = views[id] = { obj: MAKERS[kind](), kind: kind, x: x, y: y, z: z, yaw: yaw, pitch: pitch, roll: roll, t: Math.random() * 10, smokeT: 0 };
-        v.obj.rotation.order = "YXZ"; scene.add(v.obj);
+        v = views[id] = { obj: viewPool[kind].pop() || MAKERS[kind](), kind: kind, x: x, y: y, z: z, yaw: yaw, pitch: pitch, roll: roll, t: Math.random() * 10, smokeT: 0 };
+        v.obj.rotation.order = "YXZ"; v.obj.visible = true; scene.add(v.obj);
       }
       if (Math.abs(x - v.x) + Math.abs(y - v.y) + Math.abs(z - v.z) > 60) { v.x = x; v.y = y; v.z = z; }
       var k = interp && !mine ? Math.min(1, dt * 12) : 1;
@@ -2563,7 +2580,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         if (st === 0 && md < nearestMsl) nearestMsl = md;
       }
     }
-    for (var id2 in views) if (!alive[id2]) { scene.remove(views[id2].obj); delete views[id2]; }
+    for (var id2 in views) if (!alive[id2]) { var dv = views[id2]; scene.remove(dv.obj); viewPool[dv.kind].push(dv.obj); delete views[id2]; }
   }
   function rayEntsFromViews() {
     var out = [];
@@ -2632,8 +2649,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       }
     }
     if (!hb.length && !hu.length) return;
-    hb.forEach(function (h) { hitCd["b" + h[0]] = 0.3; });
-    hu.forEach(function (h) { hitCd["u" + h[0]] = 0.3; });
+    var cdv = swingT > 0 ? 0.6 : 0.3;      // パソコンのなぎ払いは、1回の振りで同じ物に当たるのは1度だけ
+    hb.forEach(function (h) { hitCd["b" + h[0]] = cdv; });
+    hu.forEach(function (h) { hitCd["u" + h[0]] = cdv; });
     flash(hitPt.x, hitPt.y, hitPt.z, 0xffe0b0, 6 + dmg, 0.25);
     tone(70 + dmg * 6, 0.25, 0.12 + dmg * 0.01, "square", 0, 40);
     var msg = { t: "arm", b: hb, u: hu };
@@ -2655,15 +2673,24 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   // 画面のまま（VR側をパソコンで試すとき）
   var dragging = false, lastX = 0, lastY = 0;
   canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  // 怪獣をパソコンで遊ぶとき：クリックでマウスを固定して、マウスで向き。左クリックで光線、右クリックで腕をなぎ払う
+  // （マウスを固定できないときは、ドラッグで向きを変える）
   canvas.addEventListener("pointerdown", function (e) {
     startAudio();
     if (isPcSide()) { pcPointerDown(e); return; }
     if (renderer.xr.isPresenting || !isVrSide()) return;
-    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (!locked && $("overlay").hidden) lockMouse();
+    dragging = !locked; lastX = e.clientX; lastY = e.clientY;
     if (e.button === 0) { mouseFire = true; holdOk = endedNow; }
+    if (e.button === 2) swingReq = true;
   });
   window.addEventListener("pointermove", function (e) {
     if (isPcSide()) { pcPointerMove(e); return; }
+    if (locked && isVrSide()) {
+      flatYaw -= (e.movementX || 0) * 0.0024;
+      flatPitch = clamp(flatPitch - (e.movementY || 0) * 0.0024, -1.35, 0.6);
+      return;
+    }
     if (!dragging) return;
     flatYaw -= (e.clientX - lastX) * 0.004; flatPitch -= (e.clientY - lastY) * 0.004;
     flatPitch = clamp(flatPitch, -1.35, 0.6);
@@ -2671,7 +2698,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   });
   window.addEventListener("pointerup", function (e) {
     if (isPcSide()) { pcPointerUp(e); return; }
-    mouseFire = false; dragging = false;
+    if (e.button === 0) mouseFire = false;
+    dragging = false;
   });
 
   // ================================================================
@@ -2680,7 +2708,11 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   var keys = {}, locked = false;
   window.addEventListener("keydown", function (e) {
     keys[e.code] = true;
-    if (!isPcSide()) return;
+    if (!isPcSide()) {
+      // 怪獣をパソコンで遊ぶとき：スペースで腕をなぎ払う
+      if (isVrSide() && e.code === "Space" && $("overlay").hidden && !renderer.xr.isPresenting) { e.preventDefault(); swingReq = true; }
+      return;
+    }
     if (e.code === "Space") { e.preventDefault(); pcCtl.mslReq = true; }
     if (e.code === "Enter") {
       if (role === "pc" && sim && sim.phase === "end" && (vrConn || cpuKaiju)) restartRound();
@@ -2778,7 +2810,15 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   // ================================================================
   var clock = new THREE.Clock();
   var infoT = 0, _hy = new THREE.Euler(), _ad = new THREE.Vector3(), armGeo = newGeom(), warnT = 0, heartT = 0, _camW = new THREE.Vector3();
-  var FLAT_HINT = "左ボタンを押している間 光線 ・ ドラッグで向きを変える（腕もついてくる。速く動かすと切れる）・ 右ドラッグは見回すだけ ・ W/S で歩く";
+  var FLAT_HINT = "クリックでマウスを固定 ・ マウスで向き（腕もついてくる。速く動かすと切れる）・ WASD で歩く ・ 左クリックで光線 ・ 右クリックかスペースで腕をなぎ払う（低いビルは、ふみつぶす）・ Esc で固定をはずす";
+  var FLAT_HINT_LOCKED = "左クリック 光線 ・ 右クリックかスペース なぎ払い（低いビルは、ふみつぶす）・ WASD 歩く ・ Esc 固定をはずす";
+  var swingT = 0, swingCd = 0, swingDir = 1, swingReq = false, _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), X_AXIS = new THREE.Vector3(1, 0, 0);
+  // 遊んでいる間も、合言葉を左上に薄く出す（途中から参加したい人のため）
+  var myCode = "";
+  function showCodeTag() {
+    if (!myCode || cpuKaiju || role === "solo") return;
+    $("codeTag").textContent = "合言葉 " + myCode + " ・ 途中からでも参加できます"; $("codeTag").hidden = false;
+  }
   function tick() {
     var dt = Math.min(clock.getDelta(), 0.05);
     _now = performance.now() / 1000;
@@ -2794,11 +2834,26 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       _hy.setFromQuaternion(headQ, "YXZ");
       bodyYaw += angDiff(_hy.y, bodyYaw) * Math.min(1, dt * 1.5);
       var playing = playingNow();
-      // 歩く：VRはタッチパッドを押している間、画面のままは W / S。見ている方へ進む
+      // パソコンの怪獣：腕をなぎ払う（ふりかぶって、横に大きく振って、もどす）。腕が速く動くので、当たった建物が切れる
+      swingCd -= dt;
+      // （ふりかぶり0.3秒・本番の振り0.4秒・もどし0.4秒。速く動くのは本番の振りだけなので、強く当たるのは1回）
+      if (swingReq) { swingReq = false; if (swingCd <= 0 && playing && !inXR) { swingT = 0.001; swingCd = 1.2; swingDir = -swingDir; } }
+      if (swingT > 0) {
+        swingT += dt;
+        var se = swingT, sa = se < 0.3 ? -swingDir * 1.0 * (se / 0.3) : (se < 0.7 ? swingDir * (-1.0 + 2.2 * ((se - 0.3) / 0.4)) : swingDir * 1.2 * Math.max(0, 1 - (se - 0.7) / 0.4));
+        var sw = se < 0.3 ? se / 0.3 : (se < 0.7 ? 1 : Math.max(0, 1 - (se - 0.7) / 0.4));
+        gunQ.multiply(_sq2.setFromAxisAngle(X_AXIS, -0.5 * sw));     // 振るときは腕を少し下げる（目の前を横切って、見えなくならないように）
+        gunQ.premultiply(_sq.setFromAxisAngle(UP, sa));
+        if (se >= 0.3 && se - dt < 0.3) playWhoosh(1);
+        if (se >= 1.1) swingT = 0;
+      }
+      // 歩く：VRはタッチパッドを押している間、見ている方へ。パソコンは W/S で前後、A/D で横
       if (inXR) pollVrButtons();
       var walk = inXR ? (padHeld ? 1 : 0) : ((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0));
-      if (walk && playing) {
-        walkX += -Math.sin(_hy.y) * WALK_SPEED * walk * dt; walkZ += -Math.cos(_hy.y) * WALK_SPEED * walk * dt;
+      var strafe = inXR ? 0 : ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0));
+      if ((walk || strafe) && playing) {
+        var sy = Math.sin(_hy.y), cy = Math.cos(_hy.y), wl = Math.sqrt(walk * walk + strafe * strafe);
+        walkX += (-sy * walk + cy * strafe) / wl * WALK_SPEED * dt; walkZ += (-cy * walk - sy * strafe) / wl * WALK_SPEED * dt;
         var wr = Math.sqrt(walkX * walkX + walkZ * walkZ);
         if (wr > WALK_R) { walkX *= WALK_R / wr; walkZ *= WALK_R / wr; }
         stepT -= dt;
@@ -2813,7 +2868,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
       for (var hk in hitCd) { hitCd[hk] -= dt; if (hitCd[hk] <= 0) delete hitCd[hk]; }   // 終わった分は消す（たまり続けないように）
       whooshCd -= dt;
       kaijuGeom(headQ, gunQ, bodyYaw, walkX, walkZ, armGeo);
-      if (hasPrevAim) armSweep(armGeo.shoulder, prevAim, armGeo.aim, dt);
+      // パソコンのなぎ払いは、本番の振り（0.3〜0.7秒）の間だけ当たる（ふりかぶりと、もどしでは当たらない）
+      var armOn = !(swingT > 0 && (swingT < 0.3 || swingT >= 0.7));
+      if (hasPrevAim && armOn) armSweep(armGeo.shoulder, prevAim, armGeo.aim, dt);
       prevAim.copy(armGeo.aim); hasPrevAim = true;
       // 熱
       var trig = inXR ? xrTrigger : mouseFire;
@@ -2956,7 +3013,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         var pc = role === "solo" ? deadRatio() : remote.pct, kills = role === "solo" ? sim.downs : remote.dn;
         drawInfo(tm, pc, hpNow, heat, overheated, ph, kills, nearestMsl < 180 && playingNow(), hpMax);
       }
-      if (!inXR && !$("flatHint").hidden && !endedNow) $("flatHint").textContent = overheated ? "オーバーヒート！ 少し待って…" : FLAT_HINT;
+      if (!inXR && !$("flatHint").hidden && !endedNow) $("flatHint").textContent = overheated ? "オーバーヒート！ 少し待って…" : (locked ? FLAT_HINT_LOCKED : FLAT_HINT);
     }
 
     if (isPcSide()) pcView(dt);
@@ -3062,6 +3119,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   function pcView(dt) {
     var f = myFighter();
+    if (pcMsgT > 0) { pcMsgT -= dt; if (pcMsgT <= 0) pcMsg("", 0); }     // 秒数つきの知らせは、時間がたったら消す
     // やられたら：自分の機体が落ちるのを少し見てから、ニュースの中継に切りかえる
     var playingNow2 = pcPlaying(), dead = playingNow2 && f && f.st !== 0;
     deadT = dead ? deadT + dt : 0;
@@ -3164,7 +3222,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   });
   $("btnStart").addEventListener("click", function () {
     startAudio();
-    $("overlay").hidden = true; $("pcHud").hidden = false;
+    $("overlay").hidden = true; $("pcHud").hidden = false; showCodeTag();
     startSim(); hideEnd();
     lockMouse();
   });
@@ -3254,6 +3312,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   });
   $("btnEnterFlat").addEventListener("click", function () {
     startAudio();
+    setQuality(false);          // パソコンで遊ぶ怪獣は、高画質
+    lockMouse();
+    showCodeTag();
     $("overlay").hidden = true;
     camera.position.set(0, 0, 0);
     $("flatHint").hidden = false;
@@ -3264,9 +3325,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   if (navigator.xr && navigator.xr.isSessionSupported) {
     navigator.xr.isSessionSupported("immersive-vr").then(function (ok) {
       $("btnEnterVR").disabled = !ok;
-      $("note").textContent = ok ? "VRが使えます。" : "このブラウザではVRが使えません（画面のままで試せます）。";
-    }).catch(function () { $("btnEnterVR").disabled = true; $("note").textContent = "このブラウザではVRが使えません（画面のままで試せます）。"; });
-  } else { $("btnEnterVR").disabled = true; $("note").textContent = "このブラウザではVRが使えません（画面のままで試せます）。"; }
+      $("note").textContent = ok ? "VRが使えます。" : "このブラウザではVRが使えません（パソコンで遊べます）。";
+    }).catch(function () { $("btnEnterVR").disabled = true; $("note").textContent = "このブラウザではVRが使えません（パソコンで遊べます）。"; });
+  } else { $("btnEnterVR").disabled = true; $("note").textContent = "このブラウザではVRが使えません（パソコンで遊べます）。"; }
 
   // 最初の画面のうしろ：ゆっくり回る街と怪獣
   setupPcView();
